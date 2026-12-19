@@ -1,0 +1,37 @@
+TRANG WEB THEO DÕI HÓA CHẤT XỬ LÝ NƯỚC
+Phân xưởng Vận hành, Nhà máy Nhiệt điện Quảng Trạch
+
+CÁCH MỞ
+- Mở file index.html trong thư mục này bằng Chrome hoặc Edge. Không cần cài đặt, không cần mạng.
+- Lần đầu mở, trang tạo sẵn 10 ngày số liệu hóa chất mẫu để làm quen.
+
+ĐĂNG NHẬP
+- Tên đăng nhập: EVNNĐQT/ + chữ đầu của họ + chữ đầu của tên đệm + tên. Ví dụ Lưu Việt Anh: EVNNĐQT/LVANH.
+  Gõ có dấu hay không dấu, chữ hoa hay thường đều được (EVNNDQT/lvanh, hoặc chỉ LVANH).
+- Mật khẩu ban đầu của mọi tài khoản: 123456. Lần đăng nhập đầu bắt buộc đổi mật khẩu.
+- Đã tạo sẵn tài khoản cho trưởng ca, trưởng kíp điện và VHV xử lý nước của 5 kíp theo danh sách tháng 12/2026.
+- Tài khoản chung: EVNNĐQT/QUANTRI (quản trị), EVNNĐQT/KTVDIEN (kỹ thuật viên điện), EVNNĐQT/LANHDAOPX (lãnh đạo PX).
+  Quản trị thêm người dùng thật trong trang Quản trị, tên đăng nhập tự sinh; có nút đặt lại mật khẩu và khóa tài khoản.
+
+BẮT ĐẦU DÙNG SỐ LIỆU THẬT
+- Đăng nhập "Quản trị" > mục "Bắt đầu với số liệu của phân xưởng": nhập ngày bắt đầu và tồn đo lúc 0h của từng bồn.
+- Kiểm tra lại đường kính, mức cảnh báo từng bồn, giờ ca và khối lượng riêng FeCl3 trong trang Quản trị.
+
+CÁC CHỨC NĂNG
+- VHV XLN: Nhập, Xuất (chọn nơi nhận, chia nhiều nơi), Thông số ca, Chốt ngày lúc 24h, hủy phiếu nhập nhầm.
+- Trưởng kíp, KTV, Trưởng ca, Lãnh đạo PX: Tổng quan tồn kho, loại sắp hết, báo cáo ngày, báo cáo tháng, xu hướng.
+- KTV lập đề xuất nhập hóa chất, Lãnh đạo PX duyệt, trả lại hoặc từ chối.
+- Báo cáo ngày và tháng tải được Excel, in hoặc lưu PDF.
+- Xu hướng: biểu đồ lượng dùng mỗi ngày theo hệ thống và tồn bồn tổng, 7, 30 hoặc 90 ngày.
+- Ghi thông số: 6 bảng ghi thông số (nước thô, nước khử khoáng, nước thải; tại DCS và tại chỗ), 2 giờ một lần.
+  Số vượt giới hạn hiện viền cam khi nhập, ô đỏ khi xem cả ngày. Có nhận xét ca, trưởng ca xác nhận, tải Excel, in.
+- Nhật ký vận hành: ghi thao tác, bất thường, sự cố, giao nhận ca theo từng ca và kíp. Sự cố, bất thường báo cho trưởng ca, trưởng kíp, lãnh đạo PX.
+- Lịch trực ca: lịch kíp A đến E theo chu kỳ 10 ngày của phân xưởng, thành viên từng kíp. Quản trị sửa được chu kỳ.
+- Chốt ngày: nút lấy mức bồn hóa chất từ bảng ghi thông số giờ 24h (đổi mm sang m).
+- Quá 24h chưa chốt: thanh đỏ trên đầu trang. Quá 01h00: thông báo cho VHV và Trưởng kíp điện.
+
+LƯU Ý
+- Số liệu lưu trong trình duyệt của từng máy. Máy khác, trình duyệt khác sẽ không thấy chung số liệu.
+- Nên dùng "Lưu bản sao" trong trang Quản trị định kỳ (file .json) để phòng mất dữ liệu.
+- Mật khẩu chỉ kiểm tra trên trình duyệt, đủ để phân biệt người ghi nhưng không phải bảo mật thật.
+  Muốn dùng chung nhiều máy và bảo mật đầy đủ cần đưa lên máy chủ nội bộ.
