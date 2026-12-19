@@ -46,6 +46,7 @@ const ROSTER = [
   ['TK', 'A', 'Nguyễn Khôi Nguyên'], ['TK', 'B', 'Lưu Việt Anh'], ['TK', 'C', 'Lê Nguyên Ngọc'], ['TK', 'D', 'Đậu Trọng Hoà'], ['TK', 'E', 'Nguyễn Xuân Quang'],
   ['TC', 'A', 'Đinh Minh Hiển'], ['TC', 'B', 'Nguyễn Anh Tuấn'], ['TC', 'C', 'Nguyễn Văn Hiếu'], ['TC', 'D', 'Lê Đình Đức'], ['TC', 'D', 'Lê Văn Hướng'],
   ['TC', 'E', 'Võ Chí Công'], ['TC', 'E', 'Đặng Hiệp'],
+  ['LD', '', 'Phạm Tùng Quân'], ['LD', '', 'Bùi Quốc Phùng'],
   ['KTV', '', 'Kỹ thuật viên điện', 'KTVDIEN'], ['LD', '', 'Lãnh đạo PX', 'LANHDAOPX'], ['QT', '', 'Quản trị', 'QUANTRI']
 ];
 function makeUsers() {
@@ -58,8 +59,15 @@ function makeUsers() {
 }
 /* Dữ liệu cũ chưa có tài khoản thì bổ sung */
 function fixUsers(S) {
-  if (S.users.every(u => u.login)) return false;
-  S.users = makeUsers(); return true;
+  if (!S.users.every(u => u.login)) { S.users = makeUsers(); return true; }
+  /* Người mới thêm vào danh sách ban đầu thì bổ sung, giữ nguyên tài khoản đang có */
+  let ch = false, n = S.users.reduce((m, u) => Math.max(m, +String(u.id).slice(1) || 0), 0);
+  for (const [role, kip, name, fixed] of ROSTER) {
+    if (fixed || S.users.some(u => u.name === name)) continue;
+    const u = { id: 'u' + (++n), name, role, kip, login: makeLogin(name, S.users.map(x => x.login)), on: true, must: true };
+    setPw(u, DEF_PW); S.users.push(u); ch = true;
+  }
+  return ch;
 }
 
 /* ---------- Lịch trực ca: chu kỳ 10 ngày theo Phụ lục 2, bắt đầu 01/12/2026 ---------- */
