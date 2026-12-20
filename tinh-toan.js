@@ -64,7 +64,7 @@ const store = {
   del: k => { if (hasStore) localStorage.removeItem(k); else delete memo[k]; }
 };
 let S = null;
-function load() { const r = store.get(KEY); S = r ? JSON.parse(r) : null; const REAL = typeof REAL12 !== 'undefined'; if (!S) { REAL ? seedReal() : seed(); save(); } else if (REAL && (S.sample || (S.real12 && (S.real12 === true ? 1 : S.real12) < (REAL12.ver || 1)))) { seedReal({ users: S.users, lich: S.cfg.lich, nk: S.nk }); fixUsers(S); save(); } else if (S.sample && S.pts.some(p => p.id === 'BT_FeCl3' && p.u === 'kg')) { const u = S.users, l = S.cfg.lich; seed(); S.users = u; S.cfg.lich = l; S.nk = []; save(); } else { let ch = fixUsers(S); if (!S.nk) { S.nk = []; ch = true; } if (!S.cfg.lich) { S.cfg.lich = { ...CA_KIP }; ch = true; } if (ch) save(); } }
+function load() { const r = store.get(KEY); S = r ? JSON.parse(r) : null; const REAL = typeof REAL12 !== 'undefined'; if (!S) { REAL ? seedReal() : seed(); save(); } else if (REAL && (S.sample || (S.real12 && (S.real12 === true ? 1 : S.real12) < (REAL12.ver || 1)))) { seedReal({ users: S.users, lich: S.cfg.lich, nk: S.nk, pwReset: S.pwReset }); fixUsers(S); save(); } else if (S.sample && S.pts.some(p => p.id === 'BT_FeCl3' && p.u === 'kg')) { const u = S.users, l = S.cfg.lich; seed(); S.users = u; S.cfg.lich = l; S.nk = []; save(); } else { let ch = fixUsers(S); if (!S.nk) { S.nk = []; ch = true; } if (!S.cfg.lich) { S.cfg.lich = { ...CA_KIP }; ch = true; } if (ch) save(); } }
 function save() { store.set(KEY, JSON.stringify(S)); }
 /* Đọc bản mới nhất, sửa, rồi ghi một lần. Lỗi giữa chừng thì không ghi gì. */
 function mutate(fn) {

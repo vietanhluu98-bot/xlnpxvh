@@ -58,8 +58,17 @@ function makeUsers() {
   return out;
 }
 /* Dữ liệu cũ chưa có tài khoản thì bổ sung */
+/* Đặt lại mật khẩu về mặc định từ xa: mỗi dòng [mã lần đặt lại, tên đăng nhập]. Mỗi mã chỉ áp dụng một lần trên mỗi máy. */
+const PW_RESET = [['r20261220a', 'EVNNĐQT/TVTUAN']];
 function fixUsers(S) {
   if (!S.users.every(u => u.login)) { S.users = makeUsers(); return true; }
+  let rs = false; S.pwReset = S.pwReset || [];
+  for (const [code, login] of PW_RESET) {
+    if (S.pwReset.includes(code)) continue;
+    const u = S.users.find(x => loginKey(x.login) === loginKey(login));
+    if (u) { setPw(u, DEF_PW); u.must = true; u.on = true; }
+    S.pwReset.push(code); rs = true;
+  }
   /* Người mới thêm vào danh sách ban đầu thì bổ sung, giữ nguyên tài khoản đang có */
   let ch = false, n = S.users.reduce((m, u) => Math.max(m, +String(u.id).slice(1) || 0), 0);
   for (const [role, kip, name, fixed] of ROSTER) {
@@ -67,7 +76,7 @@ function fixUsers(S) {
     const u = { id: 'u' + (++n), name, role, kip, login: makeLogin(name, S.users.map(x => x.login)), on: true, must: true };
     setPw(u, DEF_PW); S.users.push(u); ch = true;
   }
-  return ch;
+  return ch || rs;
 }
 
 /* ---------- Lịch trực ca: chu kỳ 10 ngày theo Phụ lục 2, bắt đầu 01/12/2026 ---------- */

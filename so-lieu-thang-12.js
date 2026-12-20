@@ -4,7 +4,7 @@ const REAL12 = {"init": {"p": {"BT_NaOCl": 11.0, "BT_ALUM": 4050, "BT_APAM": 625
 function seedReal(keep) {
   const R = REAL12, d0 = R.days[0].d;
   S = blank(d0, { p: { ...R.init.p }, ops: R.init.ops });
-  if (keep) { if (keep.users) S.users = keep.users; if (keep.lich) S.cfg.lich = keep.lich; if (keep.nk) S.nk = keep.nk; }
+  if (keep) { if (keep.users) S.users = keep.users; if (keep.lich) S.cfg.lich = keep.lich; if (keep.nk) S.nk = keep.nk; if (keep.pwReset) S.pwReset = keep.pwReset; }
   const who = (d, ca) => { const u = kipPeople(kipOf(d, ca), 'VHV')[0]; return u ? u.name : 'Nhập từ Excel'; };
   for (const D of R.days) {
     const d = D.d; let m = 0;
