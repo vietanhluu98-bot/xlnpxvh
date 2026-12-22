@@ -290,7 +290,7 @@ function planRead(f, close) {
     if (d && d.back) { if (d.prod == null) err.push('Công tơ nhỏ hơn lần trước. Nhập sản lượng nước demin của ngày bằng tay.'); else { warn.push('Công tơ nước demin nhỏ hơn lần trước, đang dùng sản lượng nhập tay.'); needReason = needReason || 'Lý do công tơ giảm'; } }
     const ca = shiftsDone(S.openDay); for (const c of ['N', 'C']) if (!ca.some(x => x.ca === c)) warn.push(CA[c] + ' chưa điền thông số ca.');
     if (isLate()) needReason = needReason || 'Lý do chốt muộn';
-    const nk = kipOf(S.openDay, 'D'); if (typeof me !== 'undefined' && me && me.kip && me.kip !== nk) { warn.push('Ca đêm ngày ' + fDay(S.openDay) + ' do kíp ' + nk + ' trực, bạn thuộc kíp ' + me.kip + '.'); needReason = needReason || 'Lý do chốt thay kíp trực'; }
+    /* Mọi VHV xử lý nước đều chốt được, không cần đúng kíp trực ca đêm (người dùng yêu cầu 22/12/2026) */
   } else {
     if (!filled.length) err.push('Chưa điền số đo nào.');
     const e1 = checkTime(f.t) || checkOrder(f.t, filled, st); if (e1) err.push(e1);
