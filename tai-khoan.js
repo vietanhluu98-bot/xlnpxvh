@@ -59,7 +59,7 @@ function makeUsers() {
 }
 /* Dữ liệu cũ chưa có tài khoản thì bổ sung */
 /* Đặt lại mật khẩu về mặc định từ xa: mỗi dòng [mã lần đặt lại, tên đăng nhập]. Mỗi mã chỉ áp dụng một lần trên mỗi máy. */
-const PW_RESET = [['r20261220a', 'EVNNĐQT/TVTUAN']];
+const PW_RESET = [['r20261220a', 'EVNNĐQT/TVTUAN'], ['r20261222a', 'EVNNĐQT/DMCUONG']];
 function fixUsers(S) {
   if (!S.users.every(u => u.login)) { S.users = makeUsers(); return true; }
   let rs = false; S.pwReset = S.pwReset || [];
