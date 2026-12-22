@@ -36,13 +36,17 @@ const canWriteTs = day => me.role === 'VHV' && day <= dayOf(now()) && day >= add
 VIEW.bgts = () => {
   const c = curSlot();
   F.fm = F.fm || store.get('xln_bgts_form') || 'THO_DCS'; F.dd = F.dd || c.day; F.sl = F.sl || String(c.sl); F.md = F.md || 'nhap';
+  /* Trước 7h sáng, giờ 24h là giờ 24h của ngày hôm trước (ca đêm ghi bù) */
+  const early = new Date(now()).getHours() < S.cfg.ca[0], today = dayOf(now());
+  let note24 = '';
+  if (early && F.sl === '24' && F.dd === today) { F.dd = addDay(today, -1); note24 = `<div class="msg info noprint">Trước ${S.cfg.ca[0]}h sáng, giờ 24h được ghi cho ngày ${fDay(F.dd)}.</div>`; }
   const f = FORM(F.fm), sl = Number(F.sl);
   return `<h1>Ghi thông số vận hành</h1><p class="mut">${esc(f.title)}. Ghi 2 giờ một lần, đúng theo biểu mẫu của phân xưởng.</p>
   <div class="card noprint"><div class="grid" style="margin:0"><label>Bảng ghi<select data-f="fm" data-re="1">${['Nước thô', 'Nước khử khoáng', 'Nước thải'].map(g => `<optgroup label="${g}">${BGTS.filter(x => x.sys === g).map(x => opt(x.id, x.sys + ', ' + x.where, F.fm)).join('')}</optgroup>`).join('')}</select></label>
   <label>Ngày<input type="date" data-f="dd" data-re="1" value="${F.dd}" max="${dayOf(now())}"></label>
   <label>Giờ ghi<select data-f="sl" data-re="1" id="slsel">${SLOTS.map(h => opt(String(h), h + 'h, ' + CA[slotCa(h)].toLowerCase(), F.sl)).join('')}</select></label>
   <label>Xem<select data-f="md" data-re="1">${opt('nhap', 'Nhập theo giờ', F.md)}${opt('ngay', 'Cả ngày như biểu mẫu', F.md)}</select></label></div></div>
-  <div id="bg"><p class="mut">Đang tải…</p></div>`;
+  ${note24}<div id="bg"><p class="mut">Đang tải…</p></div>`;
 };
 AFTER.bgts = async () => {
   store.set('xln_bgts_form', F.fm);
