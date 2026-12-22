@@ -158,7 +158,7 @@ ACT.fromts = async () => {
   store.set(draftKey(true), JSON.stringify(F.x)); render();
   ask({ title: got.length ? `Đã điền ${got.length} mức bồn` : 'Chưa có số đo lúc 24h', okText: 'Đóng', ok() { }, html: `${got.length ? `<p>Lấy từ bảng ghi thông số giờ 24h ngày ${fDay(day)}, đổi mm sang m. Kiểm tra lại trước khi chốt.</p>` : ''}${miss.length ? `<p class="mut small">Chưa có số: ${miss.map(esc).join('; ')}.</p>` : ''}` });
 };
-{ const vc = VIEW.close; VIEW.close = () => { const h = vc(); return h.includes('data-x=') ? h.replace('<details class="card" open>', `<div class="msg info noprint row">Mức bồn đã ghi trong bảng thông số lúc 24h có thể điền sẵn vào đây.<button class="mini" data-act="fromts">Lấy mức bồn từ bảng ghi thông số</button></div><details class="card" open>`) : h; }; }
+{ const vc = VIEW.close; VIEW.close = () => { const h = vc(); return (typeof BGTS_ON === 'undefined' || BGTS_ON) && h.includes('data-x=') ? h.replace('<details class="card" open>', `<div class="msg info noprint row">Mức bồn đã ghi trong bảng thông số lúc 24h có thể điền sẵn vào đây.<button class="mini" data-act="fromts">Lấy mức bồn từ bảng ghi thông số</button></div><details class="card" open>`) : h; }; }
 
 /* ---------- Nhật ký vận hành ---------- */
 const NK_SYS = ['Nước thô', 'Nước khử khoáng', 'Nước thải', 'Hóa chất', 'Chung'];
@@ -218,7 +218,7 @@ ACT.lichsave = () => {
 { const vh = VIEW.home; VIEW.home = () => { const s = shiftAt(now()); return `<div class="card now"><div class="row"><b>${CA[s.ca]} ${fDay(s.day)}, kíp ${s.kip}</b><span class="sp"></span><button class="mini sec" data-act="go" data-v="lich">Lịch trực ca</button></div><p class="small" style="margin:6px 0 0">${['TC', 'TK', 'VHV'].map(r => `${ROLE[r]}: ${kipPeople(s.kip, r).map(u => esc(u.name)).join(', ') || '–'}`).join('. ')}.</p><p class="small" id="tsnow" style="margin:6px 0 0"></p></div>` + vh(); }; }
 AFTER.home = async () => {
   const c = curSlot(), got = []; for (const f of BGTS) { const R = await tsGet(f.id, c.day); if (R.who[c.sl]) got.push(f); }
-  const e = $('#tsnow'); if (!e) return;
+  const e = $('#tsnow'); if (!e) return; if (typeof BGTS_ON !== 'undefined' && !BGTS_ON) { e.remove(); return; }
   const miss = BGTS.filter(f => !got.includes(f));
   e.innerHTML = `Bảng ghi thông số giờ ${c.sl}h: đã ghi ${got.length}/${BGTS.length} bảng${miss.length ? ', còn ' + miss.map(f => esc(f.sys.toLowerCase() + ' ' + (f.where === 'DCS' ? 'tại DCS' : 'tại chỗ'))).join('; ') : ''}. ${me.role === 'VHV' ? '<button class="mini" data-act="go" data-v="bgts">Ghi thông số</button>' : ''}`;
 };

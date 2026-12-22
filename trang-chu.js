@@ -1,3 +1,5 @@
+/* Mục Ghi thông số vận hành đã tắt theo yêu cầu 22/12/2026 (chỉ theo dõi hóa chất). Đặt true để bật lại. */
+var BGTS_ON = false;
 /* Khung trang (đầu trang, thanh bên) và trang chủ theo thiết kế của phân xưởng.
    Nạp sau cùng; thay render() và VIEW.home, thêm trang Quản lý bồn, Tồn kho & cân đối, Hướng dẫn. */
 'use strict';
@@ -17,7 +19,7 @@ const caHours = c => { const a = S.cfg.ca, i = 'NCD'.indexOf(c); return `${hhmm(
 function menuOf(r) {
   const V = r === 'VHV', set = [['lich', 'Lịch trực ca']]; if (r === 'QT') set.unshift(['admin', 'Quản trị']);
   return [
-    ['home', 'Trang chủ', 'home'], V && ['read', 'Nhập số liệu ca', 'edit'], r !== 'QT' && ['bgts', V ? 'Ghi thông số vận hành' : 'Thông số vận hành', 'list'], ['tanks', 'Quản lý bồn hóa chất', 'tank'],
+    ['home', 'Trang chủ', 'home'], V && ['read', 'Nhập số liệu ca', 'edit'], BGTS_ON && r !== 'QT' && ['bgts', V ? 'Ghi thông số vận hành' : 'Thông số vận hành', 'list'], ['tanks', 'Quản lý bồn hóa chất', 'tank'],
     ['Nhập – xuất hóa chất', 'swap', [['in', 'Nhập hóa chất'], ['out', 'Xuất hóa chất'], ['nx', 'Danh sách phiếu']]], ['stock', 'Tồn kho & cân đối', 'scale'], V && ['close', 'Chốt ngày', 'lock'],
     ['Báo cáo', 'chart', [['report', 'Báo cáo ngày'], ['month', 'Báo cáo tháng'], ['trend', 'Xu hướng tiêu hao']]], ['prop', 'Đề xuất nhập hóa chất', 'cart'], r !== 'QT' && ['nkvh', 'Nhật ký vận hành', 'book'],
     set.length > 1 ? ['Danh mục & thiết lập', 'gear', set] : ['lich', 'Lịch trực ca', 'cal'], ['log', 'Tra cứu dữ liệu', 'find'], ['help', 'Hướng dẫn sử dụng', 'help']
@@ -94,7 +96,7 @@ function tasks(st) {
   }
   if (me.role === 'KTV') { for (const p of lows) a.push(['Đề xuất nhập ' + ptName(p), 'prop', open(p), open(p) ? 'Đã lập' : 'Ưu tiên', open(p) ? 'ok' : 'bad']); for (const q of S.props.filter(q => q.st === 'tralai')) a.push([`Sửa đề xuất số ${q.id} bị trả lại`, 'prop', false, 'Cần sửa', 'warn']); }
   if (me.role === 'LD') { const w = S.props.filter(q => q.st === 'cho').length, r = S.reopen.filter(x => x.st === 'cho').length; if (w) a.push([`Duyệt ${w} đề xuất nhập hóa chất`, 'prop', false, 'Chờ duyệt', 'warn']); if (r) a.push([`Trả lời ${r} yêu cầu sửa ngày đã chốt`, 'home', false, 'Xem bên dưới', 'warn']); }
-  if (me.role === 'TC') a.push(['Xem và xác nhận thông số ca', 'bgts', false, CA[s.ca], '']);
+  if (BGTS_ON && me.role === 'TC') a.push(['Xem và xác nhận thông số ca', 'bgts', false, CA[s.ca], '']);
   if (me.role !== 'VHV' && me.role !== 'QT') { const l = lastClosed(1)[0], rd = l && S.notes.some(n => n.view === 'report:' + l.day && n.read.includes(me.id)); if (l) a.push([`Xem báo cáo ngày ${fDay(l.day)}`, 'report:' + l.day, !!rd, rd ? 'Đã đọc' : 'Mới', rd ? 'ok' : '']); }
   return a;
 }
@@ -104,7 +106,7 @@ VIEW.home = () => {
   const tot = bySt(S.pts, p => stock(p, st[p.id])), inn = bySt(receivable(), p => rep.agg[p.id].in), out = bySt(S.pts.filter(isBulk), p => rep.agg[p.id].out), nTank = S.pts.filter(p => p.kks).length;
   const solid = ['APAM', 'ALUM', 'CPAM', 'CAT', 'ANI'].map(c => [CHEM[c].replace(' 100%', ''), S.pts.filter(p => p.chem === c).reduce((a, p) => a + stock(p, st[p.id]), 0)]);
   const al = alerts(st), tk = tasks(st);
-  const qk = V ? [['read', 'Nhập số liệu ca', 'edit'], ['in', 'Nhập hóa chất', 'down'], ['out', 'Xuất hóa chất', 'up'], ['report', 'Báo cáo ngày', 'doc'], ['bgts', 'Ghi thông số vận hành', 'list'], ['log', 'Tra cứu dữ liệu', 'find']]
+  const qk = V ? [['read', 'Nhập số liệu ca', 'edit'], ['in', 'Nhập hóa chất', 'down'], ['out', 'Xuất hóa chất', 'up'], ['report', 'Báo cáo ngày', 'doc'], BGTS_ON ? ['bgts', 'Ghi thông số vận hành', 'list'] : ['stock', 'Tồn kho & cân đối', 'scale'], ['log', 'Tra cứu dữ liệu', 'find']]
     : [['in', 'Nhập hóa chất', 'down'], ['out', 'Xuất hóa chất', 'up'], ['nx', 'Danh sách phiếu', 'swap'], ['stock', 'Tồn kho & cân đối', 'scale'], ['trend', 'Xu hướng tiêu hao', 'chart'], ['report', 'Báo cáo ngày', 'doc'], ['prop', 'Đề xuất nhập hóa chất', 'cart'], ['log', 'Tra cứu dữ liệu', 'find']];
   let more = '';
   if (V) { const t = S.ev.filter(e => e.day === S.openDay && !e.cancel && e.type !== 'close'); more = `<section class="pn sp2"><h2>${ic('list')}Phiếu trong ngày ${fDay(S.openDay)}</h2><div class="bd">${t.length ? evTable(t.slice().reverse()) : '<p class="mut">Chưa có phiếu nào.</p>'}</div></section>`; }
@@ -190,7 +192,7 @@ for (const k of ['in', 'out']) {
 
 /* ---------- Hướng dẫn ---------- */
 VIEW.help = () => `<h1>Hướng dẫn sử dụng</h1><p class="mut">Dành cho ${ROLE[me.role].replace(/^./, x => x.toLowerCase())}.</p><div class="card">${{
-  VHV: `<h2>Trong ca</h2><ol><li><b>Nhập hóa chất:</b> chọn hóa chất, ghi lượng, biển số xe, đính kèm giấy tờ nếu có.</li><li><b>Xuất hóa chất:</b> hóa chất lỏng ghi mức bồn sau xuất, hóa chất rắn ghi số kg, rồi chọn nơi nhận.</li><li><b>Ghi thông số vận hành:</b> 2 giờ một lần theo biểu mẫu.</li><li><b>Nhập số liệu ca:</b> cuối ca ghi mức bồn và lượng đã dùng.</li></ol><h2>Ca đêm, lúc 24h</h2><ol><li>Vào <b>Chốt ngày</b>, điền đủ số đo, bấm kiểm tra.</li><li>Chênh lệch lớn thì ghi lý do. Chốt xong, báo cáo tự gửi đến các cấp.</li></ol><h2>Ghi nhầm</h2><p>Chưa chốt: bấm Hủy ở phiếu trên trang chủ, từ phiếu mới nhất trở về trước. Đã chốt: mở báo cáo ngày, bấm Xin sửa ngày này.</p>`,
+  VHV: `<h2>Trong ca</h2><ol><li><b>Nhập hóa chất:</b> chọn hóa chất, ghi lượng, biển số xe, đính kèm giấy tờ nếu có.</li><li><b>Xuất hóa chất:</b> hóa chất lỏng ghi mức bồn sau xuất, hóa chất rắn ghi số kg, rồi chọn nơi nhận.</li><li><b>Nhập số liệu ca:</b> cuối ca ghi mức bồn và lượng đã dùng.</li></ol><h2>Ca đêm, lúc 24h</h2><ol><li>Vào <b>Chốt ngày</b>, điền đủ số đo, bấm kiểm tra.</li><li>Chênh lệch lớn thì ghi lý do. Chốt xong, báo cáo tự gửi đến các cấp.</li></ol><h2>Ghi nhầm</h2><p>Chưa chốt: bấm Hủy ở phiếu trên trang chủ, từ phiếu mới nhất trở về trước. Đã chốt: mở báo cáo ngày, bấm Xin sửa ngày này.</p>`,
   KTV: '<ol><li>Theo dõi <b>Tồn kho & cân đối</b> và các cảnh báo sắp hết.</li><li>Vào <b>Đề xuất nhập hóa chất</b>, điền lượng, ngày cần, lý do rồi gửi lãnh đạo PX duyệt.</li><li>Đề xuất bị trả lại thì sửa và gửi lại.</li></ol>',
   LD: '<ol><li>Xem <b>Báo cáo ngày</b> sau khi ca đêm chốt.</li><li>Duyệt, trả lại hoặc từ chối <b>Đề xuất nhập hóa chất</b>.</li><li>Trả lời yêu cầu sửa ngày đã chốt ngay trên trang chủ.</li></ol>',
   TK: '<ol><li>Theo dõi cảnh báo và tồn kho trên trang chủ.</li><li>Xem <b>Báo cáo ngày</b> và <b>Nhật ký vận hành</b>. Quá 01h00 chưa chốt ngày, hệ thống sẽ báo.</li></ol>',
