@@ -225,6 +225,20 @@ AFTER.home = async () => {
 
 /* ---------- Đưa vào thanh menu ---------- */
 NAV.VHV.splice(NAV.VHV.findIndex(n => n[0] === 'close') + 1, 0, ['bgts', 'Ghi thông số'], ['nkvh', 'Nhật ký vận hành']);
+/* ---------- Chọn ngày đã chốt để nhập lại ---------- */
+{ const vc2 = VIEW.close; VIEW.close = () => {
+  const h = vc2(); if (me.role !== 'VHV') return h;
+  const days = S.closes.filter(c => !c.old && c.day < S.openDay).map(c => c.day).sort(), first = days[0], last = addDay(S.openDay, -1);
+  const redo = S.redoMap && Object.keys(S.redoMap).filter(d => d >= S.openDay).sort();
+  const pend = redo && redo.length ? `<div class="msg warn">Đang nhập lại. Còn ${redo.length} ngày cần chốt lại: ${redo.map(fDay).join(', ')}. Số cũ đã điền sẵn, sửa ô cần sửa rồi chốt.</div>` : '';
+  const pick = first ? `<div class="card noprint"><h2>Nhập lại ngày đã chốt</h2><p class="mut small">Chọn ngày cần nhập lại. Ngày đó và các ngày sau sẽ mở lại, chốt lại lần lượt từng ngày (số cũ được điền sẵn).</p><div class="row"><label>Ngày<input type="date" id="rodd" min="${first}" max="${last}" value="${last}"></label><button class="sec" data-act="reopenpick">Mở lại để nhập lại</button></div></div>` : '';
+  return pend + h + pick;
+}; }
+ACT.reopenpick = () => {
+  const day = $('#rodd').value; if (!day) return toast('Chọn ngày.');
+  const n = actives().filter(e => e.type === 'close' && e.day >= day).length;
+  ask({ title: 'Mở lại ngày ' + fDay(day) + '?', html: `<p>Ngày ${fDay(day)}${n > 1 ? ' và ' + (n - 1) + ' ngày sau đó' : ''} sẽ mở lại. Sau khi nhập lại phải chốt lại lần lượt ${n} ngày. Báo cáo cũ vẫn lưu để đối chiếu.</p>`, reason: 'Lý do nhập lại', okText: 'Mở lại', ok(w) { reopenFrom(me, day, w); store.del(draftKey(true)); go('close'); toast('Đã mở lại ngày ' + fDay(day) + '.'); } });
+};
 NAV.VHV.push(['lich', 'Lịch trực ca']);
 NAV._.splice(1, 0, ['bgts', 'Thông số vận hành'], ['nkvh', 'Nhật ký vận hành']); NAV._.push(['lich', 'Lịch trực ca']);
 NAV.QT.push(['lich', 'Lịch trực ca']);

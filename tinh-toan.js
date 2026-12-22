@@ -141,7 +141,7 @@ function replay(day) {
   }
   return { st, agg, open: open || snap() };
 }
-const current = () => replay(null).st;
+const current = () => replay(S.openDay).st;
 
 /* ---------- Kiểm tra chung ---------- */
 function checkTime(t) {
@@ -317,7 +317,7 @@ function doClose(u, f) {
     const rep = buildReport(day); const ver = S.closes.filter(c => c.day === day).length + 1;
     Object.assign(rep, { closed: true, ver, by: u.name, at: now(), late, reason: f.reason || '', demi });
     S.closes.forEach(c => { if (c.day === day) c.old = true; });
-    S.closes.push(rep); S.openDay = addDay(day, 1);
+    S.closes.push(rep); S.openDay = addDay(day, 1); if (S.redoMap) delete S.redoMap[day];
     log(u, 'Chốt ngày', fDay(day) + (ver > 1 ? ', lần ' + ver : '') + (late ? ', chốt muộn' : ''));
     notify(['TK', 'KTV', 'LD', 'TC'], 'Báo cáo hóa chất ngày ' + fDay(day) + (ver > 1 ? ' (sửa đổi lần ' + ver + ')' : '') + ' đã chốt.', 'report:' + day);
     return rep;
@@ -357,6 +357,20 @@ function doCancel(u, id, reason) {
   mutate(() => {
     need(u.role, 'VHV'); const e = S.ev.find(x => x.id === id); must(canCancel(e, current())); if (!reason.trim()) throw new Error('Cần ghi lý do hủy.');
     e.cancel = { by: u.name, t: now(), reason }; log(u, 'Hủy phiếu', 'Phiếu ' + id + ': ' + reason);
+  });
+}
+/* VHV chọn một ngày đã chốt để mở lại và nhập lại (người dùng yêu cầu 22/12/2026). Các ngày sau đó cũng mở lại, chốt lại lần lượt. */
+function reopenFrom(u, day, reason) {
+  return mutate(() => {
+    need(u.role, 'VHV'); if (!reason || !reason.trim()) throw new Error('Cần ghi lý do.');
+    const cl = actives().filter(e => e.type === 'close' && e.day >= day);
+    if (!day || day >= S.openDay || !cl.length) throw new Error('Chọn một ngày đã chốt.');
+    S.redoMap = S.redoMap || {};
+    for (const e of cl) { e.cancel = { by: u.name, t: now(), reason: 'Mở lại để nhập lại: ' + reason }; S.redoMap[e.day] = { vals: e.vals, ops: e.ops, manual: e.manual }; }
+    const n = cl.length; S.openDay = day; S.redo = null;
+    log(u, 'Mở lại ngày đã chốt', fDay(day) + (n > 1 ? ' và ' + (n - 1) + ' ngày sau' : '') + ': ' + reason);
+    notify(['TK', 'LD'], u.name + ' mở lại ngày ' + fDay(day) + ' để nhập lại' + (n > 1 ? ' (' + n + ' ngày cần chốt lại)' : '') + '.', 'home');
+    return n;
   });
 }
 function reqReopen(u, day, reason) {

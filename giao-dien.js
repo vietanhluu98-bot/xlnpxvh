@@ -219,7 +219,7 @@ function formRead(close) {
   return { f: { vals, ops, manual: m || (m === 0 ? 0 : null), ca: close ? null : $('[data-f=ca]').value, t: close ? null : readTime($('[data-f=t]').value) }, bad };
 }
 function viewRead(close) {
-  if (!F.x) { let d = store.get(draftKey(close)); F.x = d ? JSON.parse(d) : {}; if (close && !d && S.redo) { for (const k in S.redo.vals) F.x[k] = fPlain(S.redo.vals[k]); for (const k in S.redo.ops) for (const o in S.redo.ops[k]) F.x['o_' + k + '_' + o] = fPlain(S.redo.ops[k][o]); if (S.redo.manual != null) F.x.manual = fPlain(S.redo.manual); } }
+  if (!F.x) { let d = store.get(draftKey(close)); F.x = d ? JSON.parse(d) : {}; const R0 = (S.redoMap && S.redoMap[S.openDay]) || S.redo; if (close && !d && R0) { for (const k in R0.vals) F.x[k] = fPlain(R0.vals[k]); { const c0 = current(); for (const p of entryPts()) if (F.x[p.id] == null) F.x[p.id] = isLevel(p) ? fPlain(Math.round(estH(p, c0[p.id]) * 1000) / 1000) : '0'; } for (const k in R0.ops) for (const o in R0.ops[k]) F.x['o_' + k + '_' + o] = fPlain(R0.ops[k][o]); if (R0.manual != null) F.x.manual = fPlain(R0.manual); } }
   const st = current(), done = shiftsDone(S.openDay), n = caOf(now()), ca = F.ca || (now() >= endOf(S.openDay) ? 'C' : n);
   return `<h1>${close ? 'Chốt ngày ' + fDay(S.openDay) : 'Thông số ca'}</h1><p class="mut">${close ? 'Điền số đo lúc 24h. Sau khi chốt, số liệu khóa và báo cáo gửi đến trưởng kíp điện, kỹ thuật viên, trưởng ca và lãnh đạo PX.' : 'Nhập mức bồn đo được cuối ca. Với hóa chất rắn, nhập số kg đã dùng từ lần điền trước.'} Số đang gõ được giữ lại trên máy này.</p>
   ${done.length ? `<p class="small">Đã điền trong ngày: ${done.map(d => `${CA[d.ca]} lúc ${fTime(d.t)} (${esc(d.by)})`).join('; ')}.</p>` : ''}
