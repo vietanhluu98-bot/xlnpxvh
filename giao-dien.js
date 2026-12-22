@@ -83,6 +83,7 @@ function login() {
     ev.preventDefault(); const k = loginKey($('#lu').value), pw = $('#lp').value, x = S.users.find(v => loginKey(v.login) === k);
     const bad = m => { $('#lerr').innerHTML = `<div class="msg bad" style="margin-top:12px">${esc(m)}</div>`; };
     if (!k || !pw) return bad('Nhập tên đăng nhập và mật khẩu.');
+    if (typeof SYNC_ON !== 'undefined' && SYNC_ON) return syncLogin($('#lu').value, pw, bad);
     if (!x || !checkPw(x, pw)) return bad('Tên đăng nhập hoặc mật khẩu không đúng.');
     if (!x.on) return bad('Tài khoản này đã bị khóa. Liên hệ người quản trị.');
     me = x; sess.set(x.id); mutate(() => log(x, 'Đăng nhập', x.login)); view = 'home'; render(); if (x.must) changePw(true);
@@ -92,11 +93,13 @@ function changePw(first) {
   ask({
     title: first ? 'Đổi mật khẩu lần đầu' : 'Đổi mật khẩu', okText: 'Lưu mật khẩu',
     html: `${first ? '<p>Tài khoản đang dùng mật khẩu mặc định. Đặt mật khẩu riêng để tiếp tục.</p>' : ''}<p class="small mut">Tài khoản: <b>${esc(me.login)}</b></p>${first ? '' : '<label>Mật khẩu hiện tại<input id="p0" type="password" autocomplete="current-password"></label>'}<label style="margin-top:10px">Mật khẩu mới, ít nhất 6 ký tự<input id="p1" type="password" autocomplete="new-password"></label><label style="margin-top:10px">Nhập lại mật khẩu mới<input id="p2" type="password" autocomplete="new-password"></label>`,
-    ok() {
+    async ok() {
       const p1 = $('#p1').value, p2 = $('#p2').value;
-      if (!first && !checkPw(me, $('#p0').value)) throw new Error('Mật khẩu hiện tại không đúng.');
+      const sy = typeof SYNC_ON !== 'undefined' && SYNC_ON;
+      if (!sy && !first && !checkPw(me, $('#p0').value)) throw new Error('Mật khẩu hiện tại không đúng.');
       if (p1.length < 6) throw new Error('Mật khẩu mới cần ít nhất 6 ký tự.'); if (p1 !== p2) throw new Error('Hai lần nhập mật khẩu mới không khớp.');
       if (p1 === DEF_PW) throw new Error('Không dùng lại mật khẩu mặc định.');
+      if (sy) { await syncSetPw(first ? DEF_PW : $('#p0').value, p1); me = S.users.find(x => x.id === me.id); mutate(() => log(me, 'Đổi mật khẩu', me.login)); toast('Đã đổi mật khẩu.'); render(); return; }
       mutate(() => { const u = S.users.find(x => x.id === me.id); setPw(u, p1); u.must = false; log(u, 'Đổi mật khẩu', u.login); }); toast('Đã đổi mật khẩu.'); render();
     }
   });
@@ -412,10 +415,10 @@ const dTable = rows => `<div class="tw"><table>${rows.map(([a, b]) => `<tr><td>$
 const num = (v, big) => { const x = readNum(v, big); if (Number.isNaN(x)) throw new Error('“' + v + '” không phải là số hợp lệ.'); return x; };
 const qt = () => need(me.role, 'QT');
 const ACT = {
-  go: b => go(b.dataset.v), logout() { sess.set(null); me = null; view = 'home'; render(); },
+  go: b => go(b.dataset.v), logout() { if (typeof SYNC_ON !== 'undefined' && SYNC_ON) syncLogout(); sess.set(null); me = null; view = 'home'; render(); },
   showpw(b) { const i = b.previousElementSibling; i.type = i.type === 'password' ? 'text' : 'password'; b.textContent = i.type === 'password' ? 'Hiện' : 'Ẩn'; },
   pw: () => changePw(false),
-  resetpw(b) { const u = S.users.find(x => x.id === b.dataset.v); ask({ title: 'Đặt lại mật khẩu cho ' + u.name + '?', html: `<p>Mật khẩu trở về <b>${DEF_PW}</b>. Người dùng phải đổi khi đăng nhập lần sau.</p>`, ok() { mutate(() => { qt(); const x = S.users.find(v => v.id === u.id); setPw(x, DEF_PW); x.must = true; log(me, 'Đặt lại mật khẩu', x.login); }); toast('Đã đặt lại mật khẩu.'); render(); } }); },
+  resetpw(b) { const u = S.users.find(x => x.id === b.dataset.v); ask({ title: 'Đặt lại mật khẩu cho ' + u.name + '?', html: `<p>Mật khẩu trở về <b>${DEF_PW}</b>. Người dùng phải đổi khi đăng nhập lần sau.</p>`, async ok() { if (typeof SYNC_ON !== 'undefined' && SYNC_ON) { await syncResetPw(u.id); mutate(() => log(me, 'Đặt lại mật khẩu', u.login)); toast('Đã đặt lại mật khẩu.'); render(); return; } mutate(() => { qt(); const x = S.users.find(v => v.id === u.id); setPw(x, DEF_PW); x.must = true; log(me, 'Đặt lại mật khẩu', x.login); }); toast('Đã đặt lại mật khẩu.'); render(); } }); },
   clk(b) { const v = b.dataset.v; mutate(() => { const t = v === 'R' ? null : v === 'N' ? atTime(S.openDay, 14, 30) : v === 'C' ? atTime(S.openDay, 22, 30) : v === 'L' ? endOf(S.openDay) + 65 * 60000 : endOf(S.openDay) + 15 * 60000; S.cfg.off = t == null ? 0 : t - Date.now(); }); go(view.split(':')[0]); },
   notes() {
     const a = myNotes(), un = new Set(a.filter(n => !n.read.includes(me.id)).map(n => n.id)); mutate(() => S.notes.forEach(n => { if (un.has(n.id)) n.read.push(me.id); }));
