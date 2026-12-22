@@ -282,14 +282,12 @@ function planRead(f, close) {
   }
   const filled = Object.keys(f.vals).filter(id => f.vals[id] != null);
   if (close) {
-    if (now() < endOf(S.openDay)) err.push('Chưa đến 24h ngày ' + fDay(S.openDay) + ', chưa chốt được.');
     if (blank.length) err.push('Còn ' + blank.length + ' ô hóa chất chưa điền: ' + blank.slice(0, 4).join('; ') + (blank.length > 4 ? '…' : '') + '.');
     const o = f.ops.DEMI || {};
     if (o.meter == null || o.lv == null) err.push('Nước khử khoáng: điền chỉ số công tơ và mức bồn nước demin.');
     const d = demiCalc(f.ops, f.manual);
     if (d && d.back) { if (d.prod == null) err.push('Công tơ nhỏ hơn lần trước. Nhập sản lượng nước demin của ngày bằng tay.'); else { warn.push('Công tơ nước demin nhỏ hơn lần trước, đang dùng sản lượng nhập tay.'); needReason = needReason || 'Lý do công tơ giảm'; } }
     const ca = shiftsDone(S.openDay); for (const c of ['N', 'C']) if (!ca.some(x => x.ca === c)) warn.push(CA[c] + ' chưa điền thông số ca.');
-    if (isLate()) needReason = needReason || 'Lý do chốt muộn';
     /* Mọi VHV xử lý nước đều chốt được, không cần đúng kíp trực ca đêm (người dùng yêu cầu 22/12/2026) */
   } else {
     if (!filled.length) err.push('Chưa điền số đo nào.');

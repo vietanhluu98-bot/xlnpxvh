@@ -219,11 +219,9 @@ function formRead(close) {
   return { f: { vals, ops, manual: m || (m === 0 ? 0 : null), ca: close ? null : $('[data-f=ca]').value, t: close ? null : readTime($('[data-f=t]').value) }, bad };
 }
 function viewRead(close) {
-  if (close && now() < endOf(S.openDay)) return `<h1>Chốt ngày ${fDay(S.openDay)}</h1><div class="msg info">Chốt được từ 24h00, VHV xử lý nước của kíp nào cũng chốt được. Muốn thử ngay, bấm “Sau 24h (00h15)” ở thanh phía trên.</div>`;
   if (!F.x) { let d = store.get(draftKey(close)); F.x = d ? JSON.parse(d) : {}; if (close && !d && S.redo) { for (const k in S.redo.vals) F.x[k] = fPlain(S.redo.vals[k]); for (const k in S.redo.ops) for (const o in S.redo.ops[k]) F.x['o_' + k + '_' + o] = fPlain(S.redo.ops[k][o]); if (S.redo.manual != null) F.x.manual = fPlain(S.redo.manual); } }
   const st = current(), done = shiftsDone(S.openDay), n = caOf(now()), ca = F.ca || (now() >= endOf(S.openDay) ? 'C' : n);
   return `<h1>${close ? 'Chốt ngày ' + fDay(S.openDay) : 'Thông số ca'}</h1><p class="mut">${close ? 'Điền số đo lúc 24h. Sau khi chốt, số liệu khóa và báo cáo gửi đến trưởng kíp điện, kỹ thuật viên, trưởng ca và lãnh đạo PX.' : 'Nhập mức bồn đo được cuối ca. Với hóa chất rắn, nhập số kg đã dùng từ lần điền trước.'} Số đang gõ được giữ lại trên máy này.</p>
-  ${close && isLate() ? '<div class="msg warn">Đã qua giờ giao ca đêm, phiếu này sẽ ghi là chốt muộn.</div>' : ''}
   ${done.length ? `<p class="small">Đã điền trong ngày: ${done.map(d => `${CA[d.ca]} lúc ${fTime(d.t)} (${esc(d.by)})`).join('; ')}.</p>` : ''}
   ${close ? '' : `<div class="card"><div class="grid" style="margin:0"><label>Ca<select data-f="ca">${Object.keys(CA).map(c => opt(c, CA[c], ca)).join('')}</select></label><label>Giờ đo<input type="datetime-local" data-f="t" value="${F.t || defTime()}"></label></div></div>`}
   ${Object.keys(SYS).map(k => {
