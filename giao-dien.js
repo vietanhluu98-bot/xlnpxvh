@@ -445,7 +445,8 @@ const ACT = {
   reqre(b) { ask({ title: 'Xin sửa ngày ' + fDay(b.dataset.v), html: '<p>Lãnh đạo PX đồng ý thì ngày này mở lại để sửa và chốt lần tiếp theo.</p>', reason: 'Lý do', okText: 'Gửi yêu cầu', ok(w) { reqReopen(me, b.dataset.v, w); toast('Đã gửi yêu cầu.'); } }); },
   reopen(b) { const y = b.dataset.v === '1'; ask({ title: y ? 'Cho mở lại ngày này?' : 'Từ chối yêu cầu?', ok() { ansReopen(me, Number(b.dataset.id), y); render(); } }); },
   ver(b) { F.ver = b.dataset.v; render(); },
-  xday: () => saveBlob(dayXlsx(), `Hoa-chat-XLN-${F.day}.xlsx`), xmonth: () => saveBlob(monthXlsx(), `Hoa-chat-XLN-thang-${F.m}.xlsx`),
+  xday: () => xuatMau(F.day.slice(0, 7), F.day.slice(8), `Bao-cao-hoa-chat-XLN-${F.day}.xlsx`, () => saveBlob(dayXlsx(), `Hoa-chat-XLN-${F.day}.xlsx`)),
+  xmonth: () => xuatMau(F.m, null, `Bao-cao-hoa-chat-XLN-thang-${F.m}.xlsx`, () => saveBlob(monthXlsx(), `Hoa-chat-XLN-thang-${F.m}.xlsx`)),
   newprop(b) { go('prop'); F.p = b.dataset.v; render(); },
   editp(b) { const q = S.props.find(x => x.id === Number(b.dataset.id)); F = { id: q.id, p: q.p, v: fPlain(q.qty), need: q.need, why: q.why }; render(); scrollTo(0, 0); },
   sendp: () => sendProp(true), savep: () => sendProp(false),
@@ -493,3 +494,14 @@ document.addEventListener('change', ev => {
 addEventListener('storage', e => { if (e.key === KEY && !$('#dlg').open && !['in', 'out', 'read', 'close', 'prop', 'admin'].includes(view.split(':')[0])) render(); });
 setInterval(() => { const c = $('#clock'); if (c) c.textContent = clockText(); if (me && !$('#dlg').open && checkRemind() && !['in', 'out', 'read', 'close', 'prop', 'admin'].includes(view.split(':')[0])) render(); }, 15000);
 addEventListener('resize', () => { if (view === 'trend' && me) AFTER.trend(); });
+/* Tải file báo cáo đúng mẫu Google Sheet qua máy chủ; chưa bật lưu chung thì xuất bảng của web như cũ */
+async function xuatMau(m, ngay, ten, cu) {
+  if (typeof SYNC_ON === 'undefined' || !SYNC_ON) return cu();
+  toast('Đang lấy file báo cáo từ Google Sheet…');
+  try {
+    const r = await api('xuat', { m, ngay });
+    if (!r.ok) throw new Error(r.err);
+    const bin = atob(r.b64), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+    saveBlob(new Blob([b], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), ten);
+  } catch (e) { toast(e.message + ' Đã tải bảng tổng hợp của web thay thế.'); cu(); }
+}

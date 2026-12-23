@@ -95,6 +95,15 @@ function doPost(e) {
 
     if (q.a === 'pull') return tra_({ ok: true, rev: d.rev, state: sach_(d.state), sheet: docSheetAnToan_(d.state) });
 
+    if (q.a === 'xuat') { // tải file báo cáo đúng mẫu Google Sheet (cả tháng, hoặc một sheet ngày)
+      var fid = fileThang_(String(q.m || '')); if (!fid) return tra_({ ok: false, err: 'Chưa có file Google Sheet của tháng ' + q.m + '.' });
+      var url = 'https://docs.google.com/spreadsheets/d/' + fid + '/export?format=xlsx';
+      if (q.ngay) { var sn = SpreadsheetApp.openById(fid).getSheetByName(String(q.ngay)); if (!sn) return tra_({ ok: false, err: 'Không có sheet ngày ' + q.ngay + '.' }); url += '&gid=' + sn.getSheetId(); }
+      var rs = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+      if (rs.getResponseCode() !== 200) return tra_({ ok: false, err: 'Google không xuất được file (mã ' + rs.getResponseCode() + ').' });
+      return tra_({ ok: true, b64: Utilities.base64Encode(rs.getContent()) });
+    }
+
     if (q.a === 'logout') { delete d.tokens[q.tok]; ghi_(d); return tra_({ ok: true }); }
 
     if (q.a === 'setpw') {
