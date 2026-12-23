@@ -147,7 +147,8 @@ function doPost(e) {
    Mỗi tháng một file, mỗi ngày một sheet tên "01".."31". Chỉ ghi ô nhập tay (không đụng ô công thức). */
 var GHI_DE = true; // true: ngày chốt trên web thì ô nhập của ngày đó lấy theo web
 var FILE_BAO_CAO = '1pbXNe1b7DtmE7NyvqYkM14zv4WKJ6wQffrsFvYg9qKg'; // file báo cáo đang dùng (ghi tháng hiện tại)
-var THANG_DAU = '2026-12';                                          // tháng file đang chứa khi bắt đầu dùng
+var THANG_DAU = '2026-12';
+var BAT_DAU_GHI = '2026-12-23'; // chỉ ghi về Sheet các ngày từ đây trở đi; ngày trước đó Sheet là số gốc, không bao giờ ghi đè                                          // tháng file đang chứa khi bắt đầu dùng
 /* File của một tháng: tháng đang ghi là file báo cáo; tháng đã qua là bản lưu trữ tạo lúc sang tháng */
 function thangDangGhi_() { return props_().getProperty('thangDangGhi') || THANG_DAU; }
 function fileThang_(m) {
@@ -191,7 +192,7 @@ function ghiSheet_(st) {
   var ngayWeb = {};
   (st.ev || []).forEach(function (e) { if (e.type === 'close' && !e.cancel && e.src !== 'sheet') ngayWeb[e.day] = true; });
   (st.closes || []).forEach(function (rep) {
-    if (rep.old || !rep.closed || !ngayWeb[rep.day]) return;
+    if (rep.old || !rep.closed || !ngayWeb[rep.day] || rep.day < BAT_DAU_GHI) return;
     var id = fileThang_(rep.day.slice(0, 7)); if (!id) return;
     var truoc = (st.closes || []).filter(function (x) { return !x.old && x.closed && x.day < rep.day; }).sort(function (a, b) { return a.day < b.day ? 1 : -1; })[0];
     var ds = oNgay_(rep, truoc), nho = da[rep.day] || {}, dau = JSON.stringify(ds);
