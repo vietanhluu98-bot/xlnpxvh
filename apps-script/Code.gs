@@ -24,6 +24,7 @@ function ghi_(d) {
   if (f) f.setContent(s);
   else { f = DriveApp.createFile(TEN_TEP, s, 'application/json'); props_().setProperty('fileId', f.getId()); }
   props_().setProperty('rev', String(d.rev));
+  if (d.state && d.state.openDay) props_().setProperty('openDay', d.state.openDay);
 }
 function tra_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function sha_(s) {
@@ -54,6 +55,11 @@ function xacThuc_(d, tok) {
 }
 
 function doGet(e) {
+  var m = thangDangGhi_(), moc = new Date(thangSau_(m) + '-01T12:00:00+07:00').getTime();
+  if (String(props_().getProperty('openDay') || '').slice(0, 7) > m && Date.now() >= moc) { // đến lúc sang tháng: làm trong khóa
+    var lock = LockService.getScriptLock();
+    if (lock.tryLock(1000)) { try { var d = doc_(); if (d.state) { ghiSheet_(d.state); } } catch (er) { props_().setProperty('ghiSheetLog', new Date().toISOString() + ' Lỗi: ' + er); } finally { lock.releaseLock(); } }
+  }
   return tra_({ rev: Number(props_().getProperty('rev') || 0) }); // chỉ số phiên bản, không có dữ liệu
 }
 
@@ -171,6 +177,7 @@ function oNgay_(rep, truoc) {
   return out;
 }
 function ghiSheet_(st) {
+  var sang = kiemTraSangThang_(st);
   var P = props_(), da = JSON.parse(P.getProperty('daGhi') || '{}'), log = [];
   var ngayWeb = {};
   (st.ev || []).forEach(function (e) { if (e.type === 'close' && !e.cancel && e.src !== 'sheet') ngayWeb[e.day] = true; });
@@ -197,7 +204,7 @@ function ghiSheet_(st) {
     da[rep.day] = nho; if (n) log.push(rep.day + ': ghi ' + n + ' ô');
   });
   P.setProperty('daGhi', JSON.stringify(da));
-  if (st.openDay && st.openDay.slice(0, 7) > thangDangGhi_()) log.push(sangThang_());
+  if (sang) log.unshift(sang);
   P.setProperty('ghiSheetLog', new Date().toISOString() + ' ' + log.join('; '));
 }
 
@@ -208,17 +215,39 @@ function ghiSheet_(st) {
    3. Sheet 01 lấy số đầu tháng từ ngày cuối tháng trước (đúng các ô mà sheet 02 lấy từ sheet 01). */
 function soNgay_(m) { var y = Number(m.slice(0, 4)), t = Number(m.slice(5, 7)); return new Date(Date.UTC(y, t, 0)).getUTCDate(); }
 function thangSau_(m) { var y = Number(m.slice(0, 4)), t = Number(m.slice(5, 7)) + 1; if (t > 12) { t = 1; y++; } return y + '-' + ('0' + t).slice(-2); }
+/* Chỉ sang tháng khi web đã chốt ngày cuối tháng VÀ đã quá 12h00 ngày 01 tháng sau,
+   để ca trực kịp nhập tay các mục web chưa có của ngày cuối tháng. */
+function kiemTraSangThang_(st) {
+  var m = thangDangGhi_();
+  if (!st || !st.openDay || st.openDay.slice(0, 7) <= m) return '';
+  var t = thangSau_(m), moc = new Date(t + '-01T12:00:00+07:00');
+  if (Date.now() < moc.getTime()) return '';
+  return sangThang_();
+}
 function sangThang_() {
-  var P = props_(), m = thangDangGhi_(), f = DriveApp.getFileById(FILE_BAO_CAO);
-  var ten = f.getName() + ' - THÁNG ' + m.slice(5, 7) + '-' + m.slice(0, 4);
-  var ban = f.getParents().hasNext() ? f.makeCopy(ten, f.getParents().next()) : f.makeCopy(ten);
-  var lt = JSON.parse(P.getProperty('luuTru') || '{}'); lt[m] = ban.getId(); P.setProperty('luuTru', JSON.stringify(lt));
-  var ss = SpreadsheetApp.openById(FILE_BAO_CAO), cuoi = ss.getSheetByName(('0' + soNgay_(m)).slice(-2));
-  var Vc = cuoi.getRange('A1:N70').getValues(), F2 = ss.getSheetByName('02').getRange('A1:N70').getFormulas(), mang = {};
+  var P = props_(), m = thangDangGhi_(), t = thangSau_(m), lt = JSON.parse(P.getProperty('luuTru') || '{}');
+  var f = DriveApp.getFileById(FILE_BAO_CAO), ten = f.getName() + ' - THÁNG ' + m.slice(5, 7) + '-' + m.slice(0, 4);
+  // 1. Bản lưu: nếu lần trước đã tạo (bị ngắt giữa chừng) thì dùng lại, không tạo bản thứ hai
+  if (!lt[m]) {
+    var ban = f.getParents().hasNext() ? f.makeCopy(ten, f.getParents().next()) : f.makeCopy(ten);
+    lt[m] = ban.getId(); P.setProperty('luuTru', JSON.stringify(lt));
+  }
+  // 2. Kiểm tra bản lưu đủ sheet và có số ngày cuối tháng; không đạt thì dừng, không xóa gì
+  var ss = SpreadsheetApp.openById(FILE_BAO_CAO), lu = SpreadsheetApp.openById(lt[m]), tenCuoi = ('0' + soNgay_(m)).slice(-2);
+  var cuoiLu = lu.getSheetByName(tenCuoi), s02 = lu.getSheetByName('02');
+  var Vc = cuoiLu ? cuoiLu.getRange('A1:N70').getValues() : null;
+  var loi = lu.getSheets().length !== ss.getSheets().length || !cuoiLu || !s02 ? 'thiếu sheet' : (Vc[5][6] === '' || Vc[5][6] == null ? 'chưa có số ngày ' + tenCuoi : '');
+  if (loi) { // bỏ bản lưu hỏng vào thùng rác, lần sau tạo lại; file đang dùng chưa bị xóa gì
+    DriveApp.getFileById(lt[m]).setTrashed(true); delete lt[m]; P.setProperty('luuTru', JSON.stringify(lt));
+    throw new Error('Bản lưu tháng ' + m + ' ' + loi + ', chưa sang tháng.');
+  }
+  // 3. Số đầu tháng lấy từ bản lưu (không lấy từ file đang dùng, để chạy lại vẫn đúng)
+  var F2 = s02.getRange('A1:N70').getFormulas(), mang = {};
   for (var r = 0; r < 70; r++) for (var c = 0; c < 14; c++) {
     var k = /^='01'!([A-N])(\d+)$/.exec(F2[r][c] || '');
     if (k) mang[String.fromCharCode(65 + c) + (r + 1)] = Vc[Number(k[2]) - 1][k[1].charCodeAt(0) - 65];
   }
+  // 4. Xóa ô vàng sheet 01..31 của file đang dùng, giữ hàm; sheet 01 nhận số đầu tháng
   ss.getSheets().forEach(function (sh) {
     if (!/^\d\d$/.test(sh.getName())) return;
     var vung = sh.getRange('A1:N70'), F = vung.getFormulas(), B = vung.getBackgrounds(), xoa = [];
@@ -230,10 +259,11 @@ function sangThang_() {
     }
     if (xoa.length) sh.getRangeList(xoa).clearContent();
   });
-  P.setProperty('thangDangGhi', thangSau_(m));
-  var da = JSON.parse(P.getProperty('daGhi') || '{}'); for (var d in da) if (d.slice(0, 7) === thangSau_(m)) delete da[d]; P.setProperty('daGhi', JSON.stringify(da));
-  return 'Sang tháng ' + thangSau_(m) + ', lưu trữ tháng ' + m + ': ' + ten;
+  P.setProperty('thangDangGhi', t);
+  var da = JSON.parse(P.getProperty('daGhi') || '{}'); for (var d in da) if (d.slice(0, 7) === t) delete da[d]; P.setProperty('daGhi', JSON.stringify(da));
+  return 'Sang tháng ' + t + ', lưu trữ tháng ' + m + ': ' + ten;
 }
+
 /* Chạy tay trong trình soạn Apps Script để ghi lại toàn bộ (cũng dùng để cấp quyền Google Sheets lần đầu) */
 function ghiSheetNgay() { ghiSheet_(doc_().state); Logger.log(props_().getProperty('ghiSheetLog')); }
 
