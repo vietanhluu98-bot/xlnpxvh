@@ -109,6 +109,7 @@ function doPost(e) {
       if (Number(q.rev) !== Number(d.rev)) return tra_({ ok: false, conflict: true, rev: d.rev, state: sach_(d.state) });
       var inc = q.state, old = {};
       (d.state.users || []).forEach(function (x) { old[x.id] = x; });
+      if (u.role !== 'QT') inc.users = (inc.users || []).filter(function (x) { return old[x.id]; }); // chỉ quản trị thêm tài khoản
       (inc.users || []).forEach(function (x) {
         delete x.salt; delete x.pw;
         var o = old[x.id];
