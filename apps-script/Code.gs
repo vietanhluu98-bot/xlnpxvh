@@ -131,7 +131,14 @@ function doPost(e) {
 /* ===== Ghi số liệu đã chốt trên web về file Google Sheets báo cáo =====
    Mỗi tháng một file, mỗi ngày một sheet tên "01".."31". Chỉ ghi ô nhập tay (không đụng ô công thức). */
 var GHI_DE = true; // true: ngày chốt trên web thì ô nhập của ngày đó lấy theo web
-var FILE_THANG = { '2026-12': '1pbXNe1b7DtmE7NyvqYkM14zv4WKJ6wQffrsFvYg9qKg' };
+var FILE_BAO_CAO = '1pbXNe1b7DtmE7NyvqYkM14zv4WKJ6wQffrsFvYg9qKg'; // file báo cáo đang dùng (ghi tháng hiện tại)
+var THANG_DAU = '2026-12';                                          // tháng file đang chứa khi bắt đầu dùng
+/* File của một tháng: tháng đang ghi là file báo cáo; tháng đã qua là bản lưu trữ tạo lúc sang tháng */
+function thangDangGhi_() { return props_().getProperty('thangDangGhi') || THANG_DAU; }
+function fileThang_(m) {
+  if (m === thangDangGhi_()) return FILE_BAO_CAO;
+  return JSON.parse(props_().getProperty('luuTru') || '{}')[m] || null;
+}
 var KIEM_DONG = { 6: 'HCl', 20: 'HCl', 31: 'A-Polyme', 47: 'A-Polyme', 61: 'Coaguland' };
 var BAN_DO = [ // [dòng, mã điểm trên web, cột mức cuối G, cột nhập I, cột sử dụng/xuất K]
   [6, 'BT_HCl', 'closeH', 'in'], [7, 'BT_NaOH', 'closeH', 'in'],
@@ -169,7 +176,7 @@ function ghiSheet_(st) {
   (st.ev || []).forEach(function (e) { if (e.type === 'close' && !e.cancel && e.src !== 'sheet') ngayWeb[e.day] = true; });
   (st.closes || []).forEach(function (rep) {
     if (rep.old || !rep.closed || !ngayWeb[rep.day]) return;
-    var id = FILE_THANG[rep.day.slice(0, 7)]; if (!id) return;
+    var id = fileThang_(rep.day.slice(0, 7)); if (!id) return;
     var truoc = (st.closes || []).filter(function (x) { return !x.old && x.closed && x.day < rep.day; }).sort(function (a, b) { return a.day < b.day ? 1 : -1; })[0];
     var ds = oNgay_(rep, truoc), nho = da[rep.day] || {}, dau = JSON.stringify(ds);
     if (nho._ === dau) return;                 // ngày này không đổi từ lần ghi trước
@@ -190,7 +197,42 @@ function ghiSheet_(st) {
     da[rep.day] = nho; if (n) log.push(rep.day + ': ghi ' + n + ' ô');
   });
   P.setProperty('daGhi', JSON.stringify(da));
+  if (st.openDay && st.openDay.slice(0, 7) > thangDangGhi_()) log.push(sangThang_());
   P.setProperty('ghiSheetLog', new Date().toISOString() + ' ' + log.join('; '));
+}
+
+/* ===== Sang tháng mới =====
+   Khi ngày cuối tháng đã chốt (web đã mở ngày của tháng sau):
+   1. Lưu một bản sao file báo cáo, tên có tháng, cùng thư mục (bản lưu trữ của tháng vừa xong).
+   2. Xóa số ở các ô vàng của sheet 01..31 trong file đang dùng, giữ nguyên mọi hàm.
+   3. Sheet 01 lấy số đầu tháng từ ngày cuối tháng trước (đúng các ô mà sheet 02 lấy từ sheet 01). */
+function soNgay_(m) { var y = Number(m.slice(0, 4)), t = Number(m.slice(5, 7)); return new Date(Date.UTC(y, t, 0)).getUTCDate(); }
+function thangSau_(m) { var y = Number(m.slice(0, 4)), t = Number(m.slice(5, 7)) + 1; if (t > 12) { t = 1; y++; } return y + '-' + ('0' + t).slice(-2); }
+function sangThang_() {
+  var P = props_(), m = thangDangGhi_(), f = DriveApp.getFileById(FILE_BAO_CAO);
+  var ten = f.getName() + ' - THÁNG ' + m.slice(5, 7) + '-' + m.slice(0, 4);
+  var ban = f.getParents().hasNext() ? f.makeCopy(ten, f.getParents().next()) : f.makeCopy(ten);
+  var lt = JSON.parse(P.getProperty('luuTru') || '{}'); lt[m] = ban.getId(); P.setProperty('luuTru', JSON.stringify(lt));
+  var ss = SpreadsheetApp.openById(FILE_BAO_CAO), cuoi = ss.getSheetByName(('0' + soNgay_(m)).slice(-2));
+  var Vc = cuoi.getRange('A1:N70').getValues(), F2 = ss.getSheetByName('02').getRange('A1:N70').getFormulas(), mang = {};
+  for (var r = 0; r < 70; r++) for (var c = 0; c < 14; c++) {
+    var k = /^='01'!([A-N])(\d+)$/.exec(F2[r][c] || '');
+    if (k) mang[String.fromCharCode(65 + c) + (r + 1)] = Vc[Number(k[2]) - 1][k[1].charCodeAt(0) - 65];
+  }
+  ss.getSheets().forEach(function (sh) {
+    if (!/^\d\d$/.test(sh.getName())) return;
+    var vung = sh.getRange('A1:N70'), F = vung.getFormulas(), B = vung.getBackgrounds(), xoa = [];
+    for (var r = 0; r < 70; r++) for (var c = 0; c < 14; c++) {
+      var a1 = String.fromCharCode(65 + c) + (r + 1);
+      if (F[r][c]) continue;
+      if (sh.getName() === '01' && a1 in mang) { sh.getRange(a1).setValue(mang[a1]); continue; }
+      if (String(B[r][c]).toLowerCase() === '#ffff00') xoa.push(a1);
+    }
+    if (xoa.length) sh.getRangeList(xoa).clearContent();
+  });
+  P.setProperty('thangDangGhi', thangSau_(m));
+  var da = JSON.parse(P.getProperty('daGhi') || '{}'); for (var d in da) if (d.slice(0, 7) === thangSau_(m)) delete da[d]; P.setProperty('daGhi', JSON.stringify(da));
+  return 'Sang tháng ' + thangSau_(m) + ', lưu trữ tháng ' + m + ': ' + ten;
 }
 /* Chạy tay trong trình soạn Apps Script để ghi lại toàn bộ (cũng dùng để cấp quyền Google Sheets lần đầu) */
 function ghiSheetNgay() { ghiSheet_(doc_().state); Logger.log(props_().getProperty('ghiSheetLog')); }
@@ -204,7 +246,7 @@ function ngaySau_(d) { var t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTC
 function docSheet_(st) {
   var out = [], day = st && st.openDay, cache = {};
   for (var i = 0; day && i < 7; i++) {
-    var id = FILE_THANG[day.slice(0, 7)]; if (!id) break;
+    var id = fileThang_(day.slice(0, 7)); if (!id) break;
     var ss = cache[id] || (cache[id] = SpreadsheetApp.openById(id)), sh = ss.getSheetByName(day.slice(8)); if (!sh) break;
     var V = sh.getRange('A1:N70').getValues(), ok = true;
     for (var k in KIEM_DONG) if (String(V[k - 1][0]).indexOf(KIEM_DONG[k]) !== 0) ok = false;
