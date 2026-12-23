@@ -81,13 +81,13 @@ function doPost(e) {
       if (!u.on) return tra_({ ok: false, err: 'Tài khoản này đã bị khóa. Liên hệ người quản trị.' });
       var tok = Utilities.getUuid() + muoi_();
       d.tokens[tok] = { uid: u.id, exp: now + HAN_PHIEN }; ghi_(d);
-      return tra_({ ok: true, tok: tok, uid: u.id, must: !!u.must, rev: d.rev, state: sach_(d.state) });
+      return tra_({ ok: true, tok: tok, uid: u.id, must: !!u.must, rev: d.rev, state: sach_(d.state), sheet: docSheetAnToan_(d.state) });
     }
 
     u = xacThuc_(d, q.tok);
     if (!u) return tra_({ ok: false, auth: false, err: 'Phiên đăng nhập đã hết, vui lòng đăng nhập lại.' });
 
-    if (q.a === 'pull') return tra_({ ok: true, rev: d.rev, state: sach_(d.state) });
+    if (q.a === 'pull') return tra_({ ok: true, rev: d.rev, state: sach_(d.state), sheet: docSheetAnToan_(d.state) });
 
     if (q.a === 'logout') { delete d.tokens[q.tok]; ghi_(d); return tra_({ ok: true }); }
 
@@ -119,6 +119,7 @@ function doPost(e) {
       });
       if (u.role !== 'QT') (d.state.users || []).forEach(function (o) { if (!(inc.users || []).some(function (x) { return x.id === o.id; })) inc.users.push(o); });
       d.state = inc; d.rev++; ghi_(d);
+      try { ghiSheet_(d.state); } catch (er) { props_().setProperty('ghiSheetLog', new Date().toISOString() + ' Lỗi: ' + er); }
       return tra_({ ok: true, rev: d.rev });
     }
     return tra_({ ok: false, err: 'Yêu cầu không hợp lệ.' });
@@ -126,3 +127,93 @@ function doPost(e) {
     lock.releaseLock();
   }
 }
+
+/* ===== Ghi số liệu đã chốt trên web về file Google Sheets báo cáo =====
+   Mỗi tháng một file, mỗi ngày một sheet tên "01".."31". Chỉ ghi ô nhập tay (không đụng ô công thức). */
+var GHI_DE = true; // true: ngày chốt trên web thì ô nhập của ngày đó lấy theo web
+var FILE_THANG = { '2026-12': '1pbXNe1b7DtmE7NyvqYkM14zv4WKJ6wQffrsFvYg9qKg' };
+var KIEM_DONG = { 6: 'HCl', 20: 'HCl', 31: 'A-Polyme', 47: 'A-Polyme', 61: 'Coaguland' };
+var BAN_DO = [ // [dòng, mã điểm trên web, cột mức cuối G, cột nhập I, cột sử dụng/xuất K]
+  [6, 'BT_HCl', 'closeH', 'in'], [7, 'BT_NaOH', 'closeH', 'in'],
+  [8, 'BT_APAM', null, 'in', 'out'], [9, 'BT_ALUM', null, 'in', 'out'], [10, 'BT_NaOCl', null, 'in', 'out'],
+  [20, 'DEMI_HCl', 'closeH', 'in'], [21, 'DEMI_NaOH', 'closeH', 'in'],
+  [31, 'WT_APAM', null, 'in', 'used'], [32, 'WT_ALUM', null, 'in', 'used'],
+  [33, 'WT_NaOCl', 'closeH', 'in'], [34, 'WT_NaOH', 'closeH', 'in'], [38, 'PW_NaOCl', null, 'in'],
+  [47, 'WWT_APAM', null, 'in', 'used'], [48, 'WWT_ALUM', null, 'in', 'used'],
+  [49, 'WWT_HCl', 'closeH', 'in'], [50, 'WWT_NaOH', 'closeH', 'in'], [51, 'WWT_NaOCl', 'closeH', 'in'], [52, 'WWT_CPAM', null, 'in', 'used'],
+  [61, 'NT_FeCl3', 'closeH', 'in'], [62, 'NT_HCl', 'closeH', 'in'], [63, 'NT_NaOH', 'closeH', 'in'], [64, 'NT_CHEL', 'closeH', 'in'], [65, 'NT_NaOCl', 'closeH', 'in']
+];
+var VAN_HANH = [[17, 'DEMI', { C: 'hA', D: 'qA', E: 'hB', F: 'qB', I: 'meter', M: 'lv' }], [28, 'WT', { C: 'hA', E: 'qA', G: 'hB', I: 'qB', M: 'lv' }]];
+function lamTron_(v, u) { return u === 'kg' ? Math.round(v * 100) / 100 : Math.round(v * 1000) / 1000; }
+/* Danh sách ô cần ghi cho một ngày đã chốt: [{a1, v}] */
+function oNgay_(rep, truoc) {
+  var out = [], rows = {};
+  (rep.rows || []).forEach(function (r) { rows[r.id] = r; });
+  BAN_DO.forEach(function (m) {
+    var r = rows[m[1]]; if (!r) return;
+    if (m[2] && r.closeH != null) out.push({ a1: 'G' + m[0], v: lamTron_(r.closeH, 'm') });
+    if (m[3] && r[m[3]] != null) out.push({ a1: 'I' + m[0], v: lamTron_(r[m[3]], r.u) });
+    if (m[4] && r[m[4]] != null) out.push({ a1: 'K' + m[0], v: lamTron_(r[m[4]], r.u) });
+  });
+  VAN_HANH.forEach(function (m) {
+    var o = (rep.ops || {})[m[1]] || {};
+    for (var c in m[2]) if (o[m[2][c]] != null && o[m[2][c]] !== '') out.push({ a1: c + m[0], v: Number(o[m[2][c]]) });
+  });
+  var lv0 = truoc && truoc.ops && truoc.ops.DEMI && truoc.ops.DEMI.lv; // mức bồn nước khử khoáng đầu ngày = cuối ngày hôm trước
+  if (lv0 != null && lv0 !== '') out.push({ a1: 'L17', v: Number(lv0) });
+  return out;
+}
+function ghiSheet_(st) {
+  var P = props_(), da = JSON.parse(P.getProperty('daGhi') || '{}'), log = [];
+  var ngayWeb = {};
+  (st.ev || []).forEach(function (e) { if (e.type === 'close' && !e.cancel && e.src !== 'sheet') ngayWeb[e.day] = true; });
+  (st.closes || []).forEach(function (rep) {
+    if (rep.old || !rep.closed || !ngayWeb[rep.day]) return;
+    var id = FILE_THANG[rep.day.slice(0, 7)]; if (!id) return;
+    var truoc = (st.closes || []).filter(function (x) { return !x.old && x.closed && x.day < rep.day; }).sort(function (a, b) { return a.day < b.day ? 1 : -1; })[0];
+    var ds = oNgay_(rep, truoc), nho = da[rep.day] || {}, dau = JSON.stringify(ds);
+    if (nho._ === dau) return;                 // ngày này không đổi từ lần ghi trước
+    var sh = SpreadsheetApp.openById(id).getSheetByName(rep.day.slice(8));
+    if (!sh) { log.push(rep.day + ': không có sheet'); return; }
+    var vung = sh.getRange('A1:N70'), V = vung.getValues(), F = vung.getFormulas(), B = vung.getBackgrounds(), n = 0;
+    for (var k in KIEM_DONG) if (String(V[k - 1][0]).indexOf(KIEM_DONG[k]) !== 0) { log.push(rep.day + ': sheet khác mẫu ở dòng ' + k); return; }
+    ds.forEach(function (x) {
+      var c = x.a1.charCodeAt(0) - 65, r = Number(x.a1.slice(1)) - 1;
+      if (F[r][c] || String(B[r][c]).toLowerCase() !== '#ffff00') return; // chỉ ô nền vàng (ô nhập tay), không đụng ô có hàm
+      var cu = V[r][c], trong = cu === '' || cu === 0 || cu === '0';
+      var cuaWeb = nho[x.a1] != null && Number(cu) === Number(nho[x.a1]);
+      if (!GHI_DE && !trong && !cuaWeb) return; // chế độ giữ số nhập tay
+      if (trong || Number(cu) !== x.v) { sh.getRange(x.a1).setValue(x.v); n++; }
+      nho[x.a1] = x.v;
+    });
+    nho._ = dau;
+    da[rep.day] = nho; if (n) log.push(rep.day + ': ghi ' + n + ' ô');
+  });
+  P.setProperty('daGhi', JSON.stringify(da));
+  P.setProperty('ghiSheetLog', new Date().toISOString() + ' ' + log.join('; '));
+}
+/* Chạy tay trong trình soạn Apps Script để ghi lại toàn bộ (cũng dùng để cấp quyền Google Sheets lần đầu) */
+function ghiSheetNgay() { ghiSheet_(doc_().state); Logger.log(props_().getProperty('ghiSheetLog')); }
+
+/* ===== Đọc các ngày ca trực đã nhập trong Google Sheets mà web chưa có =====
+   Bắt đầu từ ngày đang mở trên web, đọc lần lượt đến ngày đầu tiên sheet chưa có mức bồn HCl tổng (G6). */
+var O_DOC = ['G6', 'I6', 'G7', 'I7', 'I8', 'K8', 'I9', 'K9', 'I10', 'K10', 'C17', 'D17', 'E17', 'F17', 'I17', 'M17', 'G20', 'I20', 'G21', 'I21',
+  'C28', 'E28', 'G28', 'I28', 'M28', 'I31', 'K31', 'I32', 'K32', 'G33', 'I33', 'G34', 'I34', 'I38', 'I47', 'K47', 'I48', 'K48', 'G49', 'I49', 'G50', 'I50', 'G51', 'I51', 'I52', 'K52',
+  'I60', 'G61', 'I61', 'G62', 'I62', 'G63', 'I63', 'G64', 'I64', 'G65', 'I65'];
+function ngaySau_(d) { var t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0, 10); }
+function docSheet_(st) {
+  var out = [], day = st && st.openDay, cache = {};
+  for (var i = 0; day && i < 7; i++) {
+    var id = FILE_THANG[day.slice(0, 7)]; if (!id) break;
+    var ss = cache[id] || (cache[id] = SpreadsheetApp.openById(id)), sh = ss.getSheetByName(day.slice(8)); if (!sh) break;
+    var V = sh.getRange('A1:N70').getValues(), ok = true;
+    for (var k in KIEM_DONG) if (String(V[k - 1][0]).indexOf(KIEM_DONG[k]) !== 0) ok = false;
+    if (!ok || V[5][6] === '' || V[5][6] == null) break;
+    var c = {};
+    O_DOC.forEach(function (a) { var v = V[Number(a.slice(1)) - 1][a.charCodeAt(0) - 65]; c[a] = (v === '' || v == null || isNaN(Number(v))) ? null : Number(v); });
+    out.push({ d: day, c: c });
+    day = ngaySau_(day);
+  }
+  return out;
+}
+function docSheetAnToan_(st) { try { return docSheet_(st); } catch (e) { props_().setProperty('docSheetLog', new Date().toISOString() + ' Lỗi: ' + e); return []; } }
