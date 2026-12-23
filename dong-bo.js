@@ -1,7 +1,7 @@
 /* Đồng bộ số liệu giữa các máy qua Google Apps Script (nơi lưu chung, có kiểm tra đăng nhập).
    SYNC_URL để trống thì trang chạy như cũ, lưu riêng trên từng máy. */
 'use strict';
-const SYNC_URL_MAC_DINH = '';
+const SYNC_URL_MAC_DINH = 'https://script.google.com/macros/s/AKfycbzOul6VUcDocctxQ_ST71-fsy75vsHYay8rTW8_4fr59B2kd-IFTG4V-RYF5nDOjmGriw/exec';
 const SYNC_URL = store.get('xln_sync_url') || SYNC_URL_MAC_DINH;
 const SYNC_ON = !!SYNC_URL;
 
