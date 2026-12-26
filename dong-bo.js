@@ -14,7 +14,7 @@ async function api(a, body) {
   const r = await fetch(SYNC_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ a, tok: tokS.get(), ...body }) });
   if (!r.ok) throw new Error('Không kết nối được máy chủ (HTTP ' + r.status + ').');
   const j = await r.json();
-  if (j.kv) KV_SRV = true;
+  if (j.kv) KV_SRV = j.kv === true ? 1 : Number(j.kv) || 0;
   if (j.auth === false) { tokS.set(null); sess.set(null); me = null; SYNC.ready = false; render(); toast(j.err); throw new Error(j.err); }
   return j;
 }
@@ -123,7 +123,7 @@ async function syncResetPw(uid) {
 function syncLogout() { if (tokS.get()) api('logout', {}).catch(() => { }); tokS.set(null); SYNC.ready = false; syncBadge(); }
 
 if (SYNC_ON) {
-  KV_SRV = false; // chờ máy chủ báo đã nhận tài khoản khu vực
+  KV_SRV = 0; // chờ máy chủ báo đã nhận tài khoản khu vực
   const save0 = save;
   save = function () { save0(); if (SYNC.ready) { syncSet(SYNC.rev, true); clearTimeout(SYNC.timer); SYNC.timer = setTimeout(syncPush, 400); syncBadge(); } };
   const sty = document.createElement('style');

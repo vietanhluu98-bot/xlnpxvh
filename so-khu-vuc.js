@@ -115,7 +115,7 @@ const KV_ROW = {}; for (const m in KV_MUC) for (const R of KV_MUC[m].rows) { R.m
 const KV_ORDER = ['S1', 'S2', 'CLO', 'LHP', 'CPP', 'NH3', 'HX', 'KHO'];
 
 /* ---------- Quyền xem và nhập ---------- */
-const KV_QL = ['TC', 'TK', 'LD', 'QT', 'KTV'];
+const KV_QL = ['TC', 'TKLM', 'LD', 'QT']; // xem toàn bộ hóa chất lò máy; trưởng kíp điện và KTV điện chỉ xem phần xử lý nước
 const kvMine = u => u && u.role === 'VHK' ? ((KV_KHU[u.area] || {}).muc || []) : [];
 function kvCanSee(m, u = me) { if (!u) return false; if (KV_QL.includes(u.role)) return true; return m === 'KHO' ? u.role === 'VHK' : kvMine(u).includes(m); }
 function kvCanEdit(m, u = me) { if (!u) return false; if (u.role === 'QT') return true; if (m === 'KHO') return u.role === 'VHK' || u.role === 'TC'; return kvMine(u).includes(m); }

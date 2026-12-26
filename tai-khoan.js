@@ -54,6 +54,8 @@ const ROSTER = [
     ['D', 'Trương Hồng Quang'], ['D', 'Lê Tùng Lâm'], ['E', 'Nguyễn Văn Định'], ['E', 'Lê Minh Hiếu']].map(([k, n]) => ['VHK', k, n, null, 'CPP']),
   ...[['A', 'Lê Văn Tiến'], ['A', 'Nguyễn Văn Dũng'], ['A', 'Lê Minh Hoàng'], ['B', 'Võ Việt Dũng'], ['B', 'Phan Huy Sang'], ['C', 'Phạm Nam Đức'], ['C', 'Nguyễn Quốc Đạt'], ['C', 'Nguyễn Khánh Hưng'],
     ['D', 'Lê Tuấn Anh'], ['D', 'Trần Thái Hoàng'], ['D', 'Nguyễn Văn Đạt'], ['E', 'Nguyễn Huy Quốc'], ['E', 'Nguyễn Hồng Công']].map(([k, n]) => ['VHK', k, n, null, 'XI']),
+  /* Trưởng kíp lò máy: chỉ xem sổ hóa chất lò máy */
+  ['TKLM', 'A', 'Trần Đức Trung'], ['TKLM', 'B', 'Phan Văn Anh'], ['TKLM', 'C', 'Nguyễn Xuân Dũng'], ['TKLM', 'D', 'Nguyễn Hoàng Việt'], ['TKLM', 'E', 'Lê Văn Hiền'],
   ['KTV', '', 'Kỹ thuật viên điện', 'KTVDIEN'], ['LD', '', 'Lãnh đạo PX', 'LANHDAOPX'], ['QT', '', 'Quản trị', 'QUANTRI']
 ];
 function makeUsers() {
@@ -65,7 +67,7 @@ function makeUsers() {
   return out;
 }
 /* Máy chủ lưu chung có nhận tài khoản vận hành viên khu vực chưa (dong-bo.js cập nhật) */
-var KV_SRV = true;
+var KV_SRV = 9; // 0: máy chủ cũ; 1: nhận VHK; 2: nhận VHK và TKLM
 /* Dữ liệu cũ chưa có tài khoản thì bổ sung */
 /* Đặt lại mật khẩu về mặc định từ xa: mỗi dòng [mã lần đặt lại, tên đăng nhập]. Mỗi mã chỉ áp dụng một lần trên mỗi máy. */
 const PW_RESET = [['r20261220a', 'EVNNĐQT/TVTUAN'], ['r20261222a', 'EVNNĐQT/DMCUONG']];
@@ -82,7 +84,7 @@ function fixUsers(S) {
   let ch = false, n = S.users.reduce((m, u) => Math.max(m, +String(u.id).slice(1) || 0), 0);
   for (const [role, kip, name, fixed, area] of ROSTER) {
     if (fixed || S.users.some(u => u.name === name)) continue;
-    if (role === 'VHK' && !KV_SRV) continue; // máy chủ bản cũ chưa nhận tài khoản mới
+    if ((role === 'VHK' && KV_SRV < 1) || (role === 'TKLM' && KV_SRV < 2)) continue; // máy chủ bản cũ chưa nhận tài khoản mới
     const u = { id: 'u' + (++n), name, role, kip, login: makeLogin(name, S.users.map(x => x.login)), on: true, must: true }; if (area) u.area = area;
     setPw(u, DEF_PW); S.users.push(u); ch = true;
   }

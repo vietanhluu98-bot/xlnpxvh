@@ -26,7 +26,7 @@ function ghi_(d) {
   props_().setProperty('rev', String(d.rev));
   if (d.state && d.state.openDay) props_().setProperty('openDay', d.state.openDay);
 }
-function tra_(o) { o.kv = true; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function tra_(o) { o.kv = 2; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function sha_(s) {
   return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8)
     .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
@@ -126,7 +126,7 @@ function doPost(e) {
       (d.state.users || []).forEach(function (x) { old[x.id] = x; });
       var tenCu = {}; (d.state.users || []).forEach(function (x) { tenCu[x.name] = 1; tenCu[khoa_(x.login)] = 1; });
       // chỉ quản trị thêm tài khoản; riêng vận hành viên khu vực lò máy có sẵn trong danh sách của trang thì máy nào cũng bổ sung được
-      if (u.role !== 'QT') inc.users = (inc.users || []).filter(function (x) { return old[x.id] || (x.role === 'VHK' && x.must && x.on && !tenCu[x.name] && !tenCu[khoa_(x.login)]); });
+      if (u.role !== 'QT') inc.users = (inc.users || []).filter(function (x) { return old[x.id] || ((x.role === 'VHK' || x.role === 'TKLM') && x.must && x.on && !tenCu[x.name] && !tenCu[khoa_(x.login)]); });
       (inc.users || []).forEach(function (x) {
         delete x.salt; delete x.pw;
         var o = old[x.id];

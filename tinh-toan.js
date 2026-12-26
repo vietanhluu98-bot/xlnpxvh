@@ -8,7 +8,7 @@ const SYS = {
   BT: 'Bồn tổng', DEMI: 'Nước khử khoáng', WT: 'Nước thô', PW: 'Nước sinh hoạt',
   WWT: 'Nước thải trung tâm', NT: 'Nước thải nhiễm than', SWT: 'Nước thải sinh hoạt'
 };
-const ROLE = { VHV: 'VHV Xử lý nước', VHK: 'VHV khu vực lò máy', TK: 'Trưởng kíp điện', KTV: 'Kỹ thuật viên điện', TC: 'Trưởng ca', LD: 'Lãnh đạo PX', QT: 'Quản trị' };
+const ROLE = { VHV: 'VHV Xử lý nước', VHK: 'VHV khu vực lò máy', TKLM: 'Trưởng kíp lò máy', TK: 'Trưởng kíp điện', KTV: 'Kỹ thuật viên điện', TC: 'Trưởng ca', LD: 'Lãnh đạo PX', QT: 'Quản trị' };
 /* Dạng hóa chất: lỏng tính m³, bột và hạt tính kg */
 const DANG = { HCl: 'Lỏng', NaOH: 'Lỏng', NaOCl: 'Lỏng', FeCl3: 'Lỏng', CHEL: 'Lỏng', APAM: 'Bột', ALUM: 'Bột', CPAM: 'Bột', CAT: 'Hạt', ANI: 'Hạt' };
 const CA = { N: 'Ca sáng', C: 'Ca chiều', D: 'Ca đêm' };
