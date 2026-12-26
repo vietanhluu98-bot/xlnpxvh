@@ -26,7 +26,7 @@ function ghi_(d) {
   props_().setProperty('rev', String(d.rev));
   if (d.state && d.state.openDay) props_().setProperty('openDay', d.state.openDay);
 }
-function tra_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function tra_(o) { o.kv = true; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function sha_(s) {
   return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8)
     .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
@@ -124,17 +124,20 @@ function doPost(e) {
       if (Number(q.rev) !== Number(d.rev)) return tra_({ ok: false, conflict: true, rev: d.rev, state: sach_(d.state) });
       var inc = q.state, old = {};
       (d.state.users || []).forEach(function (x) { old[x.id] = x; });
-      if (u.role !== 'QT') inc.users = (inc.users || []).filter(function (x) { return old[x.id]; }); // chỉ quản trị thêm tài khoản
+      var tenCu = {}; (d.state.users || []).forEach(function (x) { tenCu[x.name] = 1; tenCu[khoa_(x.login)] = 1; });
+      // chỉ quản trị thêm tài khoản; riêng vận hành viên khu vực lò máy có sẵn trong danh sách của trang thì máy nào cũng bổ sung được
+      if (u.role !== 'QT') inc.users = (inc.users || []).filter(function (x) { return old[x.id] || (x.role === 'VHK' && x.must && x.on && !tenCu[x.name] && !tenCu[khoa_(x.login)]); });
       (inc.users || []).forEach(function (x) {
         delete x.salt; delete x.pw;
         var o = old[x.id];
         if (!o) { datMk_(d, x.id, MK_MAC_DINH); x.must = true; }       // tài khoản mới: mật khẩu mặc định
-        else if (u.role !== 'QT') { x.role = o.role; x.on = o.on; x.must = o.must; x.login = o.login; } // chỉ quản trị đổi quyền, khóa tài khoản
+        else if (u.role !== 'QT') { x.role = o.role; x.on = o.on; x.must = o.must; x.login = o.login; if (o.area) x.area = o.area; else delete x.area; } // chỉ quản trị đổi quyền, khóa tài khoản
         else if (x.must && !o.must) datMk_(d, x.id, MK_MAC_DINH);       // quản trị đặt lại mật khẩu
       });
       if (u.role !== 'QT') (d.state.users || []).forEach(function (o) { if (!(inc.users || []).some(function (x) { return x.id === o.id; })) inc.users.push(o); });
       d.state = inc; d.rev++; ghi_(d);
       try { ghiSheet_(d.state); } catch (er) { props_().setProperty('ghiSheetLog', new Date().toISOString() + ' Lỗi: ' + er); }
+      try { ghiKV_(d.state); } catch (er) { props_().setProperty('ghiKVLog', new Date().toISOString() + ' Lỗi: ' + er); }
       return tra_({ ok: true, rev: d.rev });
     }
     return tra_({ ok: false, err: 'Yêu cầu không hợp lệ.' });
@@ -218,6 +221,36 @@ function ghiSheet_(st) {
   P.setProperty('ghiSheetLog', new Date().toISOString() + ' ' + log.join('; '));
 }
 
+/* ===== Sổ hóa chất lò máy (dòng 75 trở xuống của sheet ngày) =====
+   st.kv[ngày].c = { ô: giá trị } chỉ gồm ô nhập. Chỉ ghi ô nền vàng không có hàm; ô web đã xóa thì xóa trên Sheet nếu còn đúng số web ghi lần trước. */
+var BAT_DAU_KV = '2026-12-26', KV_TU = 75, KV_DEN = 160;
+function ghiKV_(st) {
+  var P = props_(), da = JSON.parse(P.getProperty('daGhiKV') || '{}'), log = [], kv = st.kv || {}, cache = {};
+  Object.keys(kv).sort().forEach(function (day) {
+    if (day < BAT_DAU_KV) return;
+    var id = fileThang_(day.slice(0, 7)); if (!id) return;
+    var c = (kv[day] && kv[day].c) || {}, cu = da[day] || {}, dau = JSON.stringify(c);
+    if (cu._ === dau) return;
+    var ss = cache[id] || (cache[id] = SpreadsheetApp.openById(id)), sh = ss.getSheetByName(day.slice(8));
+    if (!sh) { log.push(day + ': không có sheet'); return; }
+    var vung = sh.getRange('A' + KV_TU + ':N' + KV_DEN), V = vung.getValues(), F = vung.getFormulas(), B = vung.getBackgrounds(), n = 0, moi = {};
+    if (String(V[0][0]).indexOf('III.') !== 0) { log.push(day + ': sheet khác mẫu ở dòng ' + KV_TU); return; }
+    var o = function (a1) { var r = Number(a1.slice(1)) - KV_TU, k = a1.charCodeAt(0) - 65; return r < 0 || r >= V.length || k < 0 || k > 13 || F[r][k] || String(B[r][k]).toLowerCase() !== '#ffff00' ? null : [r, k]; };
+    Object.keys(c).forEach(function (a1) {
+      var p = o(a1); if (!p) return;
+      if (String(V[p[0]][p[1]]) !== String(c[a1])) { sh.getRange(a1).setValue(c[a1]); n++; }
+      moi[a1] = c[a1];
+    });
+    Object.keys(cu).forEach(function (a1) {
+      if (a1 === '_' || a1 in c) return; var p = o(a1);
+      if (p && String(V[p[0]][p[1]]) === String(cu[a1])) { sh.getRange(a1).clearContent(); n++; }
+    });
+    moi._ = dau; da[day] = moi; if (n) log.push(day + ': ghi ' + n + ' ô lò máy');
+  });
+  P.setProperty('daGhiKV', JSON.stringify(da));
+  P.setProperty('ghiKVLog', new Date().toISOString() + ' ' + log.join('; '));
+}
+
 /* ===== Sang tháng mới =====
    Khi ngày cuối tháng đã chốt (web đã mở ngày của tháng sau):
    1. Lưu một bản sao file báo cáo, tên có tháng, cùng thư mục (bản lưu trữ của tháng vừa xong).
@@ -245,23 +278,23 @@ function sangThang_() {
   // 2. Kiểm tra bản lưu đủ sheet và có số ngày cuối tháng; không đạt thì dừng, không xóa gì
   var ss = SpreadsheetApp.openById(FILE_BAO_CAO), lu = SpreadsheetApp.openById(lt[m]), tenCuoi = ('0' + soNgay_(m)).slice(-2);
   var cuoiLu = lu.getSheetByName(tenCuoi), s02 = lu.getSheetByName('02');
-  var Vc = cuoiLu ? cuoiLu.getRange('A1:N70').getValues() : null;
+  var Vc = cuoiLu ? cuoiLu.getRange('A1:N' + KV_DEN).getValues() : null;
   var loi = lu.getSheets().length !== ss.getSheets().length || !cuoiLu || !s02 ? 'thiếu sheet' : (Vc[5][6] === '' || Vc[5][6] == null ? 'chưa có số ngày ' + tenCuoi : '');
   if (loi) { // bỏ bản lưu hỏng vào thùng rác, lần sau tạo lại; file đang dùng chưa bị xóa gì
     DriveApp.getFileById(lt[m]).setTrashed(true); delete lt[m]; P.setProperty('luuTru', JSON.stringify(lt));
     throw new Error('Bản lưu tháng ' + m + ' ' + loi + ', chưa sang tháng.');
   }
   // 3. Số đầu tháng lấy từ bản lưu (không lấy từ file đang dùng, để chạy lại vẫn đúng)
-  var F2 = s02.getRange('A1:N70').getFormulas(), mang = {};
-  for (var r = 0; r < 70; r++) for (var c = 0; c < 14; c++) {
+  var F2 = s02.getRange('A1:N' + KV_DEN).getFormulas(), mang = {};
+  for (var r = 0; r < KV_DEN; r++) for (var c = 0; c < 14; c++) {
     var k = /^='01'!([A-N])(\d+)$/.exec(F2[r][c] || '');
     if (k) mang[String.fromCharCode(65 + c) + (r + 1)] = Vc[Number(k[2]) - 1][k[1].charCodeAt(0) - 65];
   }
   // 4. Xóa ô vàng sheet 01..31 của file đang dùng, giữ hàm; sheet 01 nhận số đầu tháng
   ss.getSheets().forEach(function (sh) {
     if (!/^\d\d$/.test(sh.getName())) return;
-    var vung = sh.getRange('A1:N70'), F = vung.getFormulas(), B = vung.getBackgrounds(), xoa = [];
-    for (var r = 0; r < 70; r++) for (var c = 0; c < 14; c++) {
+    var vung = sh.getRange('A1:N' + KV_DEN), F = vung.getFormulas(), B = vung.getBackgrounds(), xoa = [];
+    for (var r = 0; r < KV_DEN; r++) for (var c = 0; c < 14; c++) {
       var a1 = String.fromCharCode(65 + c) + (r + 1);
       if (F[r][c]) continue;
       if (sh.getName() === '01' && a1 in mang) { sh.getRange(a1).setValue(mang[a1]); continue; }
@@ -271,11 +304,13 @@ function sangThang_() {
   });
   P.setProperty('thangDangGhi', t);
   var da = JSON.parse(P.getProperty('daGhi') || '{}'); for (var d in da) if (d.slice(0, 7) === t) delete da[d]; P.setProperty('daGhi', JSON.stringify(da));
+  var dk = JSON.parse(P.getProperty('daGhiKV') || '{}'); for (var d2 in dk) if (d2.slice(0, 7) <= t) delete dk[d2]; P.setProperty('daGhiKV', JSON.stringify(dk));
   return 'Sang tháng ' + t + ', lưu trữ tháng ' + m + ': ' + ten;
 }
 
 /* Chạy tay trong trình soạn Apps Script để ghi lại toàn bộ (cũng dùng để cấp quyền Google Sheets lần đầu) */
 function ghiSheetNgay() { ghiSheet_(doc_().state); Logger.log(props_().getProperty('ghiSheetLog')); }
+function ghiKVNgay() { ghiKV_(doc_().state); Logger.log(props_().getProperty('ghiKVLog')); }
 
 /* ===== Đọc các ngày ca trực đã nhập trong Google Sheets mà web chưa có =====
    Bắt đầu từ ngày đang mở trên web, đọc lần lượt đến ngày đầu tiên sheet chưa có mức bồn HCl tổng (G6). */

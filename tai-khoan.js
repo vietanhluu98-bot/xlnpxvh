@@ -47,16 +47,25 @@ const ROSTER = [
   ['TC', 'A', 'Đinh Minh Hiển'], ['TC', 'B', 'Nguyễn Anh Tuấn'], ['TC', 'C', 'Nguyễn Văn Hiếu'], ['TC', 'D', 'Lê Đình Đức'], ['TC', 'D', 'Lê Văn Hướng'],
   ['TC', 'E', 'Võ Chí Công'], ['TC', 'E', 'Đặng Hiệp'],
   ['LD', '', 'Phạm Tùng Quân'], ['LD', '', 'Bùi Quốc Phùng'],
+  /* Vận hành viên khu vực lò máy: [vai trò, kíp, tên, , khu vực]. TH: trạm tuần hoàn, nhà Clo; CPP: CPP, khí nén, H2, lò hơi phụ; XI: thải xỉ, tro bay, NH3 */
+  ...[['A', 'Nguyễn Thành Trung'], ['A', 'Đào Ngọc Văn'], ['B', 'Nguyễn Văn Tuấn'], ['B', 'Cao Niên Hà'], ['C', 'Lê Hải Phong'], ['C', 'Đinh Hoàng Giang'],
+    ['D', 'Nguyễn Hữu Sỹ'], ['D', 'Nguyễn Duy Cường'], ['E', 'Phạm Tiến Sỹ'], ['E', 'Trịnh Dương Thọ']].map(([k, n]) => ['VHK', k, n, null, 'TH']),
+  ...[['A', 'Ngô Quang Duy'], ['A', 'Đỗ Thế Nam'], ['B', 'Hồ Hữu Nguyên'], ['B', 'Trần Văn Đức'], ['C', 'Nguyễn Văn Hoàng'], ['C', 'Nguyễn Quốc Bảo'],
+    ['D', 'Trương Hồng Quang'], ['D', 'Lê Tùng Lâm'], ['E', 'Nguyễn Văn Định'], ['E', 'Lê Minh Hiếu']].map(([k, n]) => ['VHK', k, n, null, 'CPP']),
+  ...[['A', 'Lê Văn Tiến'], ['A', 'Nguyễn Văn Dũng'], ['A', 'Lê Minh Hoàng'], ['B', 'Võ Việt Dũng'], ['B', 'Phan Huy Sang'], ['C', 'Phạm Nam Đức'], ['C', 'Nguyễn Quốc Đạt'], ['C', 'Nguyễn Khánh Hưng'],
+    ['D', 'Lê Tuấn Anh'], ['D', 'Trần Thái Hoàng'], ['D', 'Nguyễn Văn Đạt'], ['E', 'Nguyễn Huy Quốc'], ['E', 'Nguyễn Hồng Công']].map(([k, n]) => ['VHK', k, n, null, 'XI']),
   ['KTV', '', 'Kỹ thuật viên điện', 'KTVDIEN'], ['LD', '', 'Lãnh đạo PX', 'LANHDAOPX'], ['QT', '', 'Quản trị', 'QUANTRI']
 ];
 function makeUsers() {
   const out = [];
-  for (const [role, kip, name, fixed] of ROSTER) {
+  for (const [role, kip, name, fixed, area] of ROSTER) {
     const login = fixed ? PREFIX + fixed : makeLogin(name, out.map(u => u.login));
-    const u = { id: 'u' + (out.length + 1), name, role, kip, login, on: true, must: true }; setPw(u, DEF_PW); out.push(u);
+    const u = { id: 'u' + (out.length + 1), name, role, kip, login, on: true, must: true }; if (area) u.area = area; setPw(u, DEF_PW); out.push(u);
   }
   return out;
 }
+/* Máy chủ lưu chung có nhận tài khoản vận hành viên khu vực chưa (dong-bo.js cập nhật) */
+var KV_SRV = true;
 /* Dữ liệu cũ chưa có tài khoản thì bổ sung */
 /* Đặt lại mật khẩu về mặc định từ xa: mỗi dòng [mã lần đặt lại, tên đăng nhập]. Mỗi mã chỉ áp dụng một lần trên mỗi máy. */
 const PW_RESET = [['r20261220a', 'EVNNĐQT/TVTUAN'], ['r20261222a', 'EVNNĐQT/DMCUONG']];
@@ -71,9 +80,10 @@ function fixUsers(S) {
   }
   /* Người mới thêm vào danh sách ban đầu thì bổ sung, giữ nguyên tài khoản đang có */
   let ch = false, n = S.users.reduce((m, u) => Math.max(m, +String(u.id).slice(1) || 0), 0);
-  for (const [role, kip, name, fixed] of ROSTER) {
+  for (const [role, kip, name, fixed, area] of ROSTER) {
     if (fixed || S.users.some(u => u.name === name)) continue;
-    const u = { id: 'u' + (++n), name, role, kip, login: makeLogin(name, S.users.map(x => x.login)), on: true, must: true };
+    if (role === 'VHK' && !KV_SRV) continue; // máy chủ bản cũ chưa nhận tài khoản mới
+    const u = { id: 'u' + (++n), name, role, kip, login: makeLogin(name, S.users.map(x => x.login)), on: true, must: true }; if (area) u.area = area;
     setPw(u, DEF_PW); S.users.push(u); ch = true;
   }
   return ch || rs;
