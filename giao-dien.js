@@ -73,7 +73,7 @@ function render() {
 }
 const clockText = () => { const s = shiftAt(now()); return `${CA[s.ca]}, kíp ${s.kip}. ${fTime(now())}`; };
 function login() {
-  $('#app').innerHTML = `<div class="lg"><form class="lgbox" id="lgf" autocomplete="on"><img class="lglogo" src="hinh/logo-evn-quang-trach.png" alt="EVN, Nhà máy Nhiệt điện Quảng Trạch"><h1>Theo dõi hóa chất xử lý nước</h1><p class="mut">Phân xưởng Vận hành. Đăng nhập bằng tài khoản được cấp.</p>
+  $('#app').innerHTML = `<div class="lg"><form class="lgbox" id="lgf" autocomplete="on"><img class="lglogo" src="hinh/logo-evn-quang-trach.png" alt="EVN, Nhà máy Nhiệt điện Quảng Trạch"><h1>Theo dõi hóa chất PXVH</h1><p class="mut">Phân xưởng Vận hành. Đăng nhập bằng tài khoản được cấp.</p>
   <label>Tên đăng nhập<input id="lu" name="username" autocomplete="username" value="${esc(PREFIX)}" spellcheck="false" autocapitalize="characters"></label>
   <label style="margin-top:12px">Mật khẩu<div class="pw"><input id="lp" type="password" name="password" autocomplete="current-password"><button type="button" class="sec mini" data-act="showpw">Hiện</button></div></label>
   <div id="lerr"></div><button type="submit" style="margin-top:16px;width:100%">Đăng nhập</button>
