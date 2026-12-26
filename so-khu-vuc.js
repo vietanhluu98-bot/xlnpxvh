@@ -189,6 +189,12 @@ function lmMenu(r) {
   return [['lmhome', 'Trang chủ', 'home'], ['kv', V ? 'Nhập số liệu ngày' : 'Sổ số liệu ngày', 'edit'], ['lmtank', 'Quản lý bồn hóa chất', 'tank'], ['lmkho', 'Kho tổng lò máy', 'scale'],
     ['Báo cáo', 'chart', [['lmrep', 'Báo cáo ngày'], ['lmmon', 'Báo cáo tháng'], ['lmtrend', 'Xu hướng tiêu hao']]], ['lich', 'Lịch trực ca', 'cal'], ['help', 'Hướng dẫn sử dụng', 'help']];
 }
+/* Nhóm người hiện ở lịch trực: phần Lò máy hay phần XLN */
+function lmGroups() {
+  const r = x => u => u.role === x;
+  return lmOn() ? [['Trưởng ca', r('TC')], ['Trưởng kíp lò máy', r('TKLM')], ...[['TH', 'VHV Trạm tuần hoàn, nhà Clo'], ['CPP', 'VHV CPP, lò hơi phụ'], ['XI', 'VHV Thải xỉ, NH3']].map(([a, n]) => [n, u => u.role === 'VHK' && u.area === a])]
+    : [['Trưởng ca', r('TC')], ['Trưởng kíp điện', r('TK')], ['VHV Xử lý nước', r('VHV')]];
+}
 ACT.lmmode = () => { const on = lmOn(); lmMode.set(on ? 'xln' : 'lm'); go(on ? 'home' : 'lmhome'); };
 const LM_KHU = { S1: 'Nước lò S1', S2: 'Nước lò S2', CLO: 'Nhà Clo', LHP: 'Lò hơi phụ', CPP: 'Hoàn nguyên CPP', NH3: 'SCR NH3', HX: 'Nước hồi bãi xỉ', KHO: 'Kho tổng' };
 
