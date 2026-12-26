@@ -16,8 +16,16 @@ const hhmm = h => pad(h % 24) + ':00';
 const caHours = c => { const a = S.cfg.ca, i = 'NCD'.indexOf(c); return `${hhmm(a[i])} - ${hhmm(a[(i + 1) % 3])}`; };
 
 /* ---------- Menu: [trang, tên, biểu tượng] hoặc [tên, biểu tượng, [trang con]] ---------- */
+/* Trưởng ca, lãnh đạo, quản trị: một menu gồm cả Xử lý nước và Lò máy để xem tổng thể */
 function menuOf(r) {
-  if (lmOn()) return lmMenu(r);
+  if (LM_XEM.includes(r)) {
+    const shared = ['lich', 'log', 'help', 'Danh mục & thiết lập'], x = xlnMenu(r), l = lmMenu(r), nm = { home: 'Trang chủ xử lý nước', lmhome: 'Trang chủ lò máy', lmtank: 'Bồn hóa chất lò máy', 'Báo cáo': 'Báo cáo lò máy' };
+    return [['#', 'Xử lý nước'], ...x.filter(m => !shared.includes(m[0])).map(m => m[0] === 'home' ? [m[0], nm.home, m[2]] : m), ['#', 'Lò máy'], ...l.filter(m => !shared.includes(m[0])).map(m => nm[m[0]] ? (Array.isArray(m[2]) ? [nm[m[0]], m[1], m[2]] : [m[0], nm[m[0]], m[2]]) : m),
+      ['#', 'Chung'], ...x.filter(m => shared.includes(m[0]))];
+  }
+  return lmOn() ? lmMenu(r) : xlnMenu(r);
+}
+function xlnMenu(r) {
   const V = r === 'VHV', set = [['lich', 'Lịch trực ca']]; if (r === 'QT') set.unshift(['admin', 'Quản trị']);
   return [
     ['home', 'Trang chủ', 'home'], V && ['read', 'Nhập số liệu ca', 'edit'], BGTS_ON && r !== 'QT' && ['bgts', V ? 'Ghi thông số vận hành' : 'Thông số vận hành', 'list'], ['tanks', 'Quản lý bồn hóa chất', 'tank'],
@@ -26,7 +34,7 @@ function menuOf(r) {
     set.length > 1 ? ['Danh mục & thiết lập', 'gear', set] : ['lich', 'Lịch trực ca', 'cal'], ['log', 'Tra cứu dữ liệu', 'find'], ['help', 'Hướng dẫn sử dụng', 'help']
   ].filter(Boolean);
 }
-const pagesOf = r => menuOf(r).flatMap(m => Array.isArray(m[2]) ? m[2] : [[m[0], m[1]]]);
+const pagesOf = r => menuOf(r).filter(m => m[0] !== '#').flatMap(m => Array.isArray(m[2]) ? m[2] : [[m[0], m[1]]]);
 const PLANT = '<svg viewBox="0 0 240 130" fill="currentColor" aria-hidden="true"><path d="M0 127h240v2H0zM18 127v-18l14-10 14 10v18zM50 127V58h7v69zM64 127V66h6v61zM58 98h52v29H58zM136 127V8h11v119zM118 90h14v37h-14zM152 88h16v-8h30v-8h24v55h-70zM96 76h40v4H96z"/><path d="M134 5h15v4h-15zM49 55h9v4h-9zM63 63h8v4h-8z"/></svg>';
 
 render = function () {
@@ -34,15 +42,16 @@ render = function () {
   if (!me) return login();
   if (checkRemind()) load();
   const menu = menuOf(me.role), cur0 = view.split(':')[0]; if (!pagesOf(me.role).some(p => p[0] === cur0)) view = pagesOf(me.role)[0][0];
+  if (LM_XEM.includes(me.role)) { const c0 = view.split(':')[0]; if (LM_VIEWS.includes(c0)) lmMode.set('lm'); else if (!['lich', 'log', 'help', 'admin'].includes(c0)) lmMode.set('xln'); }
   const [cur, arg] = view.split(':'), un = myNotes().filter(n => !n.read.includes(me.id)).length, late = !lmOn() && now() >= endOf(S.openDay);
   const item = ([k, n, i]) => `<button data-act="go" data-v="${k}"${k === cur ? ' aria-current="page"' : ''}>${i ? ic(i) : ''}${esc(n)}</button>`;
   document.body.classList.remove('sbo');
   $('#app').innerHTML = `<header class="hd"><button class="mnu" data-act="side" aria-label="Mở menu">${ic('menu')}</button><img class="logo" src="hinh/logo-evn-quang-trach.png" alt="EVN, Nhà máy Nhiệt điện Quảng Trạch">
-  <div class="ttl"><b>HỆ THỐNG THEO DÕI VÀ QUẢN LÝ HÓA CHẤT ${lmOn() ? 'LÒ MÁY' : 'XLN'}</b><span>Phân xưởng Vận hành – ${lmOn() ? 'Khu vực Lò máy' : 'Hệ thống Xử lý nước'}</span></div><span class="sp"></span>${LM_XEM.includes(me.role) ? `<button class="sec mini lmsw" data-act="lmmode" title="Chuyển giữa phần Xử lý nước và phần Lò máy">${lmOn() ? 'Sang Xử lý nước' : 'Sang Lò máy'}</button>` : ''}
+  <div class="ttl"><b>HỆ THỐNG THEO DÕI VÀ QUẢN LÝ HÓA CHẤT ${lmOn() ? 'LÒ MÁY' : 'XLN'}</b><span>Phân xưởng Vận hành – ${lmOn() ? 'Khu vực Lò máy' : 'Hệ thống Xử lý nước'}</span></div><span class="sp"></span>${''}
   <div class="sr"><input id="sq" type="search" autocomplete="off" aria-label="Tìm kiếm hóa chất, bồn, báo cáo" placeholder="Tìm hóa chất, bồn, báo cáo...">${ic('find')}<ul id="sres" hidden></ul></div>
   <button class="bel" data-act="notes" aria-label="Thông báo, ${un} chưa đọc">${ic('bell')}${un ? `<i>${un}</i>` : ''}</button><button data-act="go" data-v="help" aria-label="Hướng dẫn sử dụng">${ic('help')}</button>
   <details class="usr"><summary aria-label="Tài khoản ${esc(me.name)}"><span class="av">${ic('user')}</span><span class="tx"><b>${esc(me.name)}</b><small id="clock">${clockText()}</small></span></summary><div><p><b>${esc(me.name)}</b>${ROLE[me.role]}${me.kip ? ', kíp ' + me.kip : ''}</p><button data-act="pw">Đổi mật khẩu</button><button data-act="logout">Đăng xuất</button></div></details></header>
-  <div class="sh"><aside class="sb noprint"><nav aria-label="Menu chính">${menu.map(m => Array.isArray(m[2]) ? `<details${m[2].some(x => x[0] === cur) || m[2][0][0] === 'in' ? ' open' : ''}><summary>${ic(m[1])}${esc(m[0])}</summary>${m[2].map(item).join('')}</details>` : item(m)).join('')}</nav><div class="pl">${PLANT}</div></aside><div class="shade" data-act="side"></div>
+  <div class="sh"><aside class="sb noprint"><nav aria-label="Menu chính">${menu.map(m => m[0] === '#' ? `<div class="sbh">${esc(m[1])}</div>` : Array.isArray(m[2]) ? `<details${m[2].some(x => x[0] === cur) || (m[2][0][0] === 'in' && !LM_XEM.includes(me.role)) ? ' open' : ''}><summary>${ic(m[1])}${esc(m[0])}</summary>${m[2].map(item).join('')}</details>` : item(m)).join('')}</nav><div class="pl">${PLANT}</div></aside><div class="shade" data-act="side"></div>
   <main class="${cur === 'home' || cur === 'lmhome' ? 'home' : ''}">${late ? `<div class="alarm noprint">Đã qua 24h, ngày ${fDay(S.openDay)} chưa chốt số liệu.${me.role === 'VHV' && cur !== 'close' ? ' <button class="mini" data-act="go" data-v="close">Chốt ngày ngay</button>' : ''}</div>` : ''}
   <div class="head"><img src="hinh/logo-evn-quang-trach.png" alt="" style="height:38px"><br><b>NHÀ MÁY NHIỆT ĐIỆN QUẢNG TRẠCH, PHÂN XƯỞNG VẬN HÀNH</b>${S.sample ? '<br>SỐ LIỆU MẪU, KHÔNG PHẢI SỐ LIỆU THẬT' : ''}</div><div id="v"></div></main>
   <footer class="ft noprint"><details class="demo"><summary>${hasStore ? 'Dữ liệu lưu trong trình duyệt của máy này' : 'Trình duyệt không cho lưu, tải lại trang là mất dữ liệu'}${S.sample ? '. Đang dùng số liệu mẫu' : ''}${S.cfg.off ? '. Đồng hồ đang giả lập' : ''}</summary><div class="row"><span>Giả lập giờ để thử quy trình:</span>${[['N', 'Ca sáng 14h30'], ['C', 'Ca chiều 22h30'], ['D', 'Sau 24h (00h15)'], ['L', 'Quá 01h00']].concat(S.cfg.off ? [['R', 'Về giờ thật']] : []).map(([v, n]) => `<button class="sec mini" data-act="clk" data-v="${v}">${n}</button>`).join('')}</div></details></footer></div>`;

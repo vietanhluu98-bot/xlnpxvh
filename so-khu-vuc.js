@@ -181,6 +181,7 @@ document.addEventListener('change', e => { if (e.target.id === 'kvd' && e.target
 { const st = document.createElement('style'); st.textContent = '.kvl{display:grid;gap:12px}.kvg{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end}.kvf{width:190px}.kvf input{background:#fffbd6}.kvf input:disabled{background:#f3f4f6}.kvo{min-width:150px;display:flex;flex-direction:column;font-size:13px;color:var(--mut)}.kvo b{font-size:16px;color:var(--title);padding:6px 0}.kvr h2 small{font-weight:400;font-size:12px}'; document.head.appendChild(st); st.textContent += '.lmsw{margin-right:6px;white-space:nowrap}'; }
 
 /* ===================== Trang web Lò máy (cùng khung với trang XLN) ===================== */
+const LM_VIEWS = ['lmhome', 'kv', 'lmtank', 'lmkho', 'lmrep', 'lmmon', 'lmtrend'];
 const LM_XEM = ['TC', 'LD', 'QT']; // được chuyển qua lại giữa XLN và Lò máy
 const lmMode = { get: () => { try { return sessionStorage.getItem('xln_mode'); } catch (e) { return null; } }, set: v => { try { sessionStorage.setItem('xln_mode', v); } catch (e) { } } };
 function lmOn() { return !!me && (me.role === 'VHK' || me.role === 'TKLM' || (LM_XEM.includes(me.role) && lmMode.get() === 'lm')); }
